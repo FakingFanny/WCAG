@@ -258,13 +258,51 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .answer.none{border-color:var(--muted)}
 .answer .note-t{margin:0;color:var(--fg)}
+
+/* v9 */
+.bar{display:flex;align-items:center;gap:10px}
+.bar h1{flex:1;min-width:0}
+#big-btn{flex:none;font:inherit;font-weight:800;font-size:15px;border:0;border-radius:999px;padding:6px 12px;background:color-mix(in srgb,var(--on-brand) 18%,transparent);color:var(--on-brand);cursor:pointer}
+#big-btn[aria-pressed="true"]{background:var(--surface);color:var(--brand)}
+html.big{zoom:1.15}
+:root.big{--muted:#2f2b45;--line:#a7a1c2}
+@media (prefers-color-scheme: dark){:root.big:not([data-theme="light"]){--muted:#e2dff2;--line:#6b6588}}
+:root.big[data-theme="dark"]{--muted:#e2dff2;--line:#6b6588}
+.lt{display:grid;gap:8px;padding:0 14px 14px}
+.lt .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lt input[type=text],.lt select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg)}
+.lt input[type=text]{width:90px}
+.sugg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.sw2{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);flex:none}
+#ed-c{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.ed{max-height:96%}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 14px}
+.flow span.st{font-weight:700;padding:6px 10px;border-radius:10px;background:var(--brand-soft);color:var(--brand)}
+.flow span.ar{color:var(--muted)}
+
+/* v9a: огромный шрифт — переносим, а не вылезаем за край */
+html{-webkit-hyphens:auto;hyphens:auto}
+body{overflow-wrap:anywhere}
+.card>button.sum{grid-template-columns:minmax(0,1fr)}
+.row,.cmd .top,.head,.bar,.bh,.sugg{flex-wrap:wrap}
+.row>span:first-child{min-width:0;flex:1 1 12em}
+nav.tabs .in{height:auto;min-height:var(--nav-h);align-items:stretch}
+nav.tabs button{min-width:0;padding:6px 1px;line-height:1.15;text-align:center}
+nav.tabs button .ic{padding:3px 10px}
+code,pre,.dt{overflow-wrap:normal}
+
+/* v9b: подписи вкладок не рвём — если не влезают, остаются иконки; высокая шапка не прилипает */
+nav.tabs .lb{display:block;max-width:100%;overflow:hidden;white-space:nowrap;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
+nav.tabs.ico .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+nav.tabs.ico button .ic{padding:8px 14px}
+header.flow{position:static}
 </style>
 </head>
 <body>
 
 <header>
   <div class="in">
-    <h1 id="title" hidden>Найти критерий</h1>
+    <div class="bar"><h1 id="title">WCAG помощник</h1><button id="big-btn" aria-pressed="false" aria-label="Крупный режим: больше текст и контраст">Aa</button></div>
     <div id="hd-find" style="display:grid;gap:10px">
       <input id="q" type="search" placeholder="Опиши проблему: фокус теряется" autocomplete="off" enterkeyhint="search" aria-label="Поиск критерия WCAG">
       <div class="ctx" id="ctx" role="group" aria-label="Для чего проверяем"></div>
@@ -274,11 +312,13 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
       <button data-c="contrast" aria-pressed="true">Контраст</button>
       <button data-c="list" aria-pressed="false">Чек-лист</button>
       <button data-c="dt" aria-pressed="false">Таблица решений</button>
+      <button data-c="bv" aria-pressed="false">Границы</button>
     </div>
     <div id="hd-sheets" class="seg" hidden>
       <button data-s="wcag" aria-pressed="true">WCAG</button>
       <button data-s="sr" aria-pressed="false">Озвучка</button>
       <button data-s="zoom" aria-pressed="false">Приближение</button>
+      <button data-s="terms" aria-pressed="false">Термины</button>
     </div>
   </div>
 </header>
@@ -293,9 +333,16 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
       <button data-k="large" aria-pressed="false">Крупный текст</button>
       <button data-k="icon" aria-pressed="false">Иконка, граница поля</button>
     </div>
+    <details class="box dtwhy"><summary>Не знаешь, крупный ли текст?</summary>
+      <div class="lt"><div class="row2"><input type="text" id="lt-size" inputmode="decimal" placeholder="Размер" aria-label="Размер шрифта">
+        <select id="lt-unit" aria-label="Единицы"><option value="sp">sp / px</option><option value="pt">pt</option></select>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="lt-bold" class="dtd"> жирный</label></div>
+        <p class="sevhint" id="lt-res" aria-live="polite"></p>
+        <p class="sevhint">Крупный — от 18 pt (24 sp) или от 14 pt жирным (≈ 18.7 sp).</p></div></details>
+    <label class="field">Элемент — для разбора экрана, можно пусто<input class="t2" id="scan-el" placeholder="Например: иконка корзины"></label>
     <label class="field">Коэффициент из Accessibility Scanner<input class="t2" id="scan-r" inputmode="decimal" autocomplete="off" placeholder="Например 2.86 — или возьми цвета ниже"></label>
     <div class="verdict" id="verdict" aria-live="polite"></div>
-    <div class="actions"><button class="btn primary" id="c-bug">Завести баг</button></div>
+    <div class="actions"><button class="btn primary" id="c-bug">Завести баг</button><button class="btn" id="scan-add">+ В разбор экрана</button></div>
   </section>
   <section class="shot">
     <label class="btn primary" for="shot-in" style="justify-self:start">Открыть скриншот</label>
@@ -321,12 +368,14 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
     <h2 class="sh">Размер кнопки из сканера</h2>
     <label class="field">Меньшая сторона, dp<input class="t2" id="scan-dp" inputmode="decimal" autocomplete="off" placeholder="Например 36"></label>
     <div id="size-res"></div>
-    <div class="actions"><button class="btn primary" id="size-bug">Завести баг</button></div>
-    <p class="note">Accessibility Scanner показывает размер в dp. Требование WCAG 2.5.8 — 24 CSS px, на Android это примерно 24 dp. Кнопка меньше 24 dp не нарушает 2.5.8, если вокруг неё достаточно пустого места.</p>
+    <div class="actions"><button class="btn primary" id="size-bug">Завести баг</button><button class="btn" id="size-add">+ В разбор экрана</button></div>
+    <p class="note" id="size-note">Accessibility Scanner показывает размер в dp. Требование WCAG 2.5.8 — 24 CSS px, на Android это примерно 24 dp. Кнопка меньше 24 dp не нарушает 2.5.8, если вокруг неё достаточно пустого места.</p>
   </section>
+  <section class="scan" id="scanlist" hidden></section>
 </div>
 <div class="in cwrap" id="c-list" hidden></div>
 <div class="in cwrap" id="c-dt" hidden></div>
+<div class="in cwrap" id="c-bv" hidden></div>
 </main>
 
 <main id="p-pult"><div class="in cwrap" id="pult"></div></main>
@@ -336,11 +385,11 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
 
 <nav class="tabs" aria-label="Разделы">
   <div class="in" role="tablist">
-    <button role="tab" data-tab="find" aria-selected="true"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>Найти</button>
-    <button role="tab" data-tab="check" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></span>Проверка</button>
-    <button role="tab" data-tab="pult" aria-selected="false" id="tab-pult"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span>Пульт</button>
-    <button role="tab" data-tab="bugs" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7a3 3 0 0 1 6 0M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 20l3-2M20 20l-3-2"/></svg></span>Баги</button>
-    <button role="tab" data-tab="sheets" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span>Шпаргалки</button>
+    <button role="tab" data-tab="find" aria-selected="true"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="lb">Найти</span></button>
+    <button role="tab" data-tab="check" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></span><span class="lb">Проверка</span></button>
+    <button role="tab" data-tab="pult" aria-selected="false" id="tab-pult"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span class="lb">Пульт</span></button>
+    <button role="tab" data-tab="bugs" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7a3 3 0 0 1 6 0M3 13h4M17 13h4M4 7l3 2M20 7l-3 2M4 20l3-2M20 20l-3-2"/></svg></span><span class="lb">Баги</span></button>
+    <button role="tab" data-tab="sheets" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span><span class="lb">Шпаргалки</span></button>
   </div>
 </nav>
 
@@ -355,8 +404,9 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
     <label class="field">Ожидаемый результат<textarea id="b-exp" placeholder="Как должно быть"></textarea></label>
     <label class="field">Локализация<textarea id="b-loc" placeholder="Где ещё проверял и что получилось: другой экран, другой телефон, TalkBack и ScreenReader"></textarea></label>
     <label class="field">Нарушение: критерий WCAG<input class="t" id="b-crit" inputmode="decimal" autocomplete="off" placeholder="Например 1.4.11" aria-describedby="b-crit-hint"><span class="sevhint" id="b-crit-hint"></span></label>
-    <label class="field">Окружение — запоминается для следующих багов<input class="t" id="b-env" placeholder="Huawei P40, EMUI 12, Купер 5.3.1"></label>
+    <label class="field">Окружение — запоминается для следующих багов<input class="t" id="b-env" list="envs" autocomplete="off" placeholder="Huawei P40, EMUI 12, Купер 5.3.1"><datalist id="envs"></datalist></label>
     <label class="field">Вложения<input class="t" id="b-att" placeholder="скриншот, видео"></label>
+    <div class="actions" style="margin-top:-4px"><button class="btn" id="b-shot">Подготовить скриншот: обвести, размыть</button></div>
     <div class="field">Критичность — насколько вредит пользователю
       <div class="sev" id="b-sev">
         <button data-v="Blocker" aria-pressed="false">Blocker</button>
@@ -390,9 +440,33 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
       <button class="btn primary" id="b-copy-title">Копировать заголовок</button>
       <button class="btn primary" id="b-copy">Копировать текст</button>
       <button class="btn" id="b-share">Поделиться</button>
+      <button class="btn" id="b-speak">Прочитать вслух</button>
       <button class="btn" id="b-save">Сохранить</button>
       <button class="btn" id="b-del" hidden>Удалить</button>
       <button class="btn" id="b-close">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="ed" hidden>
+  <div class="bsheet ed" role="dialog" aria-modal="true" aria-labelledby="ed-h">
+    <div class="grab"></div>
+    <h2 id="ed-h">Скриншот для бага</h2>
+    <input type="file" id="ed-in" accept="image/*" hidden>
+    <div id="ed-box" class="shot" hidden>
+      <div class="plat" role="group" aria-label="Инструмент">
+        <button class="btn" data-tool="box" aria-pressed="true">Обвести</button>
+        <button class="btn" data-tool="blur" aria-pressed="false">Размыть</button>
+        <button class="btn" id="ed-undo">Отменить</button>
+      </div>
+      <div class="cwrap-canvas"><canvas id="ed-c" aria-label="Скриншот: проведи пальцем, чтобы обвести или размыть"></canvas></div>
+      <p class="sevhint">Проведи пальцем по картинке — появится рамка. «Размыть» прячет имя, телефон, адрес, почту.</p>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="ed-save">Сохранить в галерею</button>
+      <button class="btn" id="ed-share">Поделиться</button>
+      <button class="btn" id="ed-new">Другой скриншот</button>
+      <button class="btn" id="ed-close">Закрыть</button>
     </div>
   </div>
 </div>
@@ -758,7 +832,7 @@ const INF={"Включи":"Включить","Пройди":"Пройти","От
 const toInf=s=>s.replace(/^([А-ЯЁ][а-яё]+)/,w=>INF[w]||w);
 function bugHead(){$("bug-h").textContent=(bugId?"Баг":"Новый баг")+(bugIt?" · WCAG "+bugIt.id:"");$("b-fact").placeholder=bugIt&&bugIt.t?bugIt.t[1]:"Что происходит на самом деле, с цифрами"}
 function critHint(){const v=$("b-crit").value.trim(),it=byId[v]||null;$("b-crit-hint").textContent=v&&!it?"Нет такого критерия — проверь номер":(it?it.ru+" · "+it.l:"Можно оставить пустым, если точного критерия нет")}
-function closeBug(){ $("bug").hidden=true; if(lastFocus&&document.contains(lastFocus))lastFocus.focus(); if(TAB==="bugs")renderBugs(); }
+function closeBug(){ if(speaking)speak(""); $("bug").hidden=true; if(lastFocus&&document.contains(lastFocus))lastFocus.focus(); if(TAB==="bugs")renderBugs(); }
 function setSev(v){if(!SEV[v])v="Major";sev=v;document.querySelectorAll("#b-sev button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("b-sevhint").textContent=SEV[v];buildBug()}
 function setPrio(v){if(!PRIO[v])v="Средний";prio=v;document.querySelectorAll("#b-prio button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("b-priohint").textContent=PRIO[v];buildBug()}
 function setFmt(v){FMT=v;try{localStorage.setItem("fmt",v)}catch(e){}document.querySelectorAll("#b-fmt button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===v));$("b-fmthint").textContent={text:"Шаблон с подписями полей: для Telegram, почты и любого трекера.",md:"Markdown: для Яндекс Трекера и Jira Cloud — превращается в заголовки и списки.",server:"Wiki-разметка: для Jira Server и Data Center."}[v];buildBug()}
@@ -836,7 +910,7 @@ function buildBug(){
   if(bugId)$("b-save").textContent="Сохранить";
 }
 function storeBug(){
-  const b=curBug();
+  const b=curBug(); if(typeof rememberEnv==="function")rememberEnv(b.env);
   if(!b.id){b.id=Date.now();bugId=b.id;BUGS.unshift(b)}
   else{const i=BUGS.findIndex(x=>x.id===b.id); if(i>=0)BUGS[i]=b; else BUGS.unshift(b)}
   saveBugs(); $("b-del").hidden=false; $("b-save").textContent="Сохранено"; bugHead();
@@ -961,6 +1035,31 @@ wcag:()=>[
     cmd("Скриншот на компьютер","adb exec-out screencap -p > screen.png")))
 ].join(""),
 
+terms:()=>[
+  sec("Статусы бага",`<div class="box"><div class="flow" role="img" aria-label="Открыт, затем В работе, затем Исправлен, затем На проверке, затем Закрыт. Если ретест не прошёл — Переоткрыт и снова В работе."><span class="st">Открыт</span><span class="ar" aria-hidden="true">→</span><span class="st">В работе</span><span class="ar" aria-hidden="true">→</span><span class="st">Исправлен</span><span class="ar" aria-hidden="true">→</span><span class="st">На проверке</span><span class="ar" aria-hidden="true">→</span><span class="st">Закрыт</span></div>
+    <div class="kv"><span class="k">Переоткрыт<small>Ретест не прошёл: баг возвращается разработчику, снова «В работе»</small></span><span class="v"></span></div></div>`,"Названия в трекерах бывают другими, но путь тот же."),
+  sec("Словарь",box([
+    ["Баг (дефект)","Фактический результат не совпадает с ожидаемым."],
+    ["ФР и ОР","Фактический результат — что происходит. Ожидаемый — как должно быть по требованию."],
+    ["Критичность (Severity)","Насколько баг вредит пользователю. Ставит тестировщик."],
+    ["Приоритет (Priority)","Как срочно чинить. Обычно решает команда или менеджер."],
+    ["Предусловия","Что должно быть готово до шагов: настройки, вход, данные."],
+    ["Локализация","Поиск границ бага: где ещё воспроизводится, а где нет."],
+    ["Окружение","Телефон, версия системы, версия приложения."],
+    ["Тест-кейс","Одна проверка: предусловия, шаги, ожидаемый результат."],
+    ["Чек-лист","Список проверок без подробных шагов."],
+    ["Смоук-тест","Быстрая проверка, что главное работает и можно тестировать дальше."],
+    ["Ретест","Проверка, что исправленный баг действительно исправлен."],
+    ["Регресс","Проверка, что исправление не сломало то, что работало."],
+    ["Позитивный тест","Корректные данные — система должна принять."],
+    ["Негативный тест","Некорректные данные — система должна показать понятную ошибку."],
+    ["Классы эквивалентности","Значения, которые система обрабатывает одинаково. Из класса берут одно."],
+    ["Граничные значения","Края диапазона и соседи за ними: для 8–20 это 7, 8, 20, 21."],
+    ["Таблица решений","Все комбинации условий, каждая строка — один тест."]
+  ].map(([k,v])=>kv(k,"",v)).join(""))),
+  `<div class="actions"><button class="btn" data-goto-check="bv">Открыть «Границы»</button><button class="btn" data-goto-check="dt">Открыть «Таблицу решений»</button></div>`
+].join(""),
+
 sr:()=>[plat(),
   OS==="huawei"?[
     sec("Включить ScreenReader",box(
@@ -1080,6 +1179,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-bug]"); if(b){openBug(b.dataset.bug);return}
   const p=e.target.closest("[data-plat]"); if(p){OS=p.dataset.plat;try{localStorage.setItem("os",OS)}catch(_){}renderSheet();return}
   const tp=e.target.closest("[data-topic]"); if(tp){TOPIC=tp.dataset.topic;try{localStorage.setItem("topic",TOPIC)}catch(_){}const y=window.scrollY;renderSheet();window.scrollTo(0,y);return}
+  const gc=e.target.closest("[data-goto-check]"); if(gc){go("check",gc.dataset.gotoCheck);return}
   const gt=e.target.closest("[data-goto]"); if(gt){fromSheet=true;go("find");$("q").value=gt.dataset.goto;render();return}
   if(e.target.id==="aaa"){showAAA=!showAAA;render()}
 });
@@ -1126,7 +1226,7 @@ $("shot").addEventListener("click",e=>{
 });
 /* ---------- разбор сканера ---------- */
 const KINDS={small:[4.5,"1.4.3","обычного текста"],large:[3,"1.4.3","крупного текста"],icon:[3,"1.4.11","иконки / границы"]};
-let KIND="small";
+let KIND="small", SUGG=null;
 function curRatio(){
   const sv=parseFloat(($("scan-r").value||"").replace(",","."));
   if(sv>0)return {r:sv,txt:String(sv),src:"по Accessibility Scanner"};
@@ -1139,14 +1239,16 @@ function scanVerdict(){
   if(!c){v.className="verdict";v.innerHTML="Введи коэффициент из сканера или цвета ниже.";$("c-bug").hidden=true;return}
   const bad=c.r<t;
   v.className="verdict "+(bad?"bad":"good");
-  v.innerHTML=`<span class="big">${bad?"Баг":"Не баг"}</span><span>WCAG ${crit} ${byId[crit].l} · ${esc(byId[crit].ru)}</span><span>Контраст ${what}: ${c.txt}:1, нужно не меньше ${t}:1 (${esc(c.src)})</span>`;
+  const f=hex($("fg").value),bg=hex($("bg").value), sg=bad&&!/Scanner/.test(c.src)&&f&&bg?suggestColor(f,bg,t):null;
+  v.innerHTML=`<span class="big">${bad?"Баг":"Не баг"}</span><span>WCAG ${crit} ${byId[crit].l} · ${esc(byId[crit].ru)}</span><span>Контраст ${what}: ${c.txt}:1, нужно не меньше ${t}:1 (${esc(c.src)})</span>${sg?`<span class="sugg">Подойдёт: <span class="sw2" style="background:${sg}"></span><b>${sg}</b> (${(Math.floor(ratioHex(sg,bg)*100)/100).toFixed(2)}:1)<button class="btn" data-copy="${sg}">Копировать</button></span>`:""}`;
+  SUGG=sg;
   $("c-bug").hidden=!bad; $("c-bug").textContent="Завести баг · "+crit;
 }
 $("kind").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){KIND=b.dataset.k;scanVerdict()}});
 $("scan-r").addEventListener("input",scanVerdict);
 $("c-bug").onclick=()=>{
   const c=curRatio(); if(!c)return; const [t,crit,what]=KINDS[KIND];
-  openBug(crit,{fact:`Контраст ${what} ${c.txt}:1 (${c.src}) — ниже нормы ${t}:1`,steps:/Scanner/.test(c.src)?"1. Открыть экран «…»\n2. Запустить Accessibility Scanner и проверить экран\n3. Выбрать выделенный элемент и посмотреть результат":"1. Открыть экран «…»\n2. Сделать скриншот\n3. Измерить цвет текста и фона"});
+  openBug(crit,{fact:`Контраст ${what} ${c.txt}:1 (${c.src}) — ниже нормы ${t}:1`,exp:byId[crit].how+(SUGG?` Например, цвет ${SUGG} на этом фоне даёт ${(Math.floor(ratioHex(SUGG,hex($("bg").value))*100)/100).toFixed(2)}:1.`:""),steps:/Scanner/.test(c.src)?"1. Открыть экран «…»\n2. Запустить Accessibility Scanner и проверить экран\n3. Выбрать выделенный элемент и посмотреть результат":"1. Открыть экран «…»\n2. Сделать скриншот\n3. Измерить цвет текста и фона"});
 };
 function sizeVerdict(){
   const dp=parseFloat(($("scan-dp").value||"").replace(",","."));
@@ -1240,7 +1342,8 @@ $("c-list").addEventListener("click",e=>{
 });
 function showCheck(){
   document.querySelectorAll("#hd-check button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===CHECK));
-  $("c-contrast").hidden=CHECK!=="contrast"; $("c-list").hidden=CHECK!=="list"; $("c-dt").hidden=CHECK!=="dt";
+  $("c-contrast").hidden=CHECK!=="contrast"; $("c-list").hidden=CHECK!=="list"; $("c-dt").hidden=CHECK!=="dt"; $("c-bv").hidden=CHECK!=="bv";
+  if(CHECK==="bv")renderBV();
   if(CHECK==="list")renderList();
   if(CHECK==="dt")renderDT();
 }
@@ -1346,42 +1449,266 @@ $("pult").addEventListener("click",e=>{
   if(s){if(s.getAttribute("aria-disabled")==="true")return;pultSet(s.dataset.sw,s.getAttribute("aria-checked")==="true"?0:1);return}
   if(fo){pultSet("font",fo.dataset.font)}
 });
-window.onNative=function(){ if(TAB==="pult")renderPult(); };
+window.onNative=function(){ if(TAB==="pult")renderPult(); fitCheck(); };
 
 /* ---------- мои баги ---------- */
 function bugsAll(){return BUGS.map(b=>bugText(b)).join(FMT==="server"?"\n\n----\n\n":"\n\n────────\n\n")}
 function renderBugs(){
-  const top=`<div class="actions"><button class="btn primary" id="bg-new">+ Новый баг</button><button class="btn" id="bg-blank">Пустой шаблон</button></div>
-  <p class="sevhint">Новый баг можно завести и без критерия WCAG — для любой ошибки. «Пустой шаблон» копирует поля без подсказок: заполняешь сам.</p>`;
-  if(!BUGS.length){$("bugs").innerHTML=top+`<p class="empty">Здесь появятся баги, которые ты заведёшь.<br>Из карточки критерия — кнопка «Завести баг».</p>`;return}
+  const top=`<div class="actions"><button class="btn primary" id="bg-new">+ Новый баг</button><button class="btn" id="bg-shot">Скриншот: обвести, размыть</button></div>
+  <details class="box dtwhy"><summary>Шаблоны для копирования</summary><div class="dtwhy-b">
+    <div class="actions"><button class="btn" data-tpl="bug">Баг</button><button class="btn" data-tpl="tc">Тест-кейс</button><button class="btn" data-tpl="retest">Ретест</button></div>
+    <p>Пустые поля заполняешь сам.</p></div></details>`;
+  const tail=`<details class="box dtwhy"><summary>Экспорт и резервная копия</summary><div class="dtwhy-b">
+    <p>Баги хранятся только в этом телефоне. Сохраняй копию, чтобы не потерять.</p>
+    <div class="actions"><button class="btn" id="bg-export" ${BUGS.length?"":"disabled"}>Все баги одним файлом (.txt)</button><button class="btn" id="bg-backup" ${BUGS.length?"":"disabled"}>Резервная копия (.json)</button>
+    <label class="btn" for="bg-restore">Восстановить из копии</label><input type="file" id="bg-restore" accept="application/json,.json" hidden></div></div></details>`;
+  if(!BUGS.length){$("bugs").innerHTML=top+`<p class="empty">Здесь появятся баги, которые ты заведёшь.<br>Из карточки критерия — кнопка «Завести баг».</p>`+tail;return}
   $("bugs").innerHTML=top+`<div class="actions"><button class="btn" id="bg-copy">Копировать все (${BUGS.length})</button><button class="btn" id="bg-share">Поделиться</button></div>
   <div class="box">${BUGS.map(b=>{const it=b.crit?byId[b.crit]:null;const d=new Date(b.time);return `<button class="bi" data-openbug="${b.id}">
     <span class="bh">${it?`<b>${b.crit}</b><span class="lvl ${it.l}">${it.l}</span>`:`<b>Баг</b>`}<span class="sevp">${esc(OLD_SEV[b.sev]||b.sev)}</span><span>${d.toLocaleDateString("ru-RU")} ${d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}</span></span>
     <span style="font-weight:700">${esc(b.where||(it?it.ru:"Без названия"))}</span>
-    <span class="bf">${esc(b.fact||(it&&it.t?it.t[1]:""))}</span></button>`}).join("")}</div>`;
+    <span class="bf">${esc(b.fact||(it&&it.t?it.t[1]:""))}</span></button>`}).join("")}</div>`+tail;
 }
 $("bugs").addEventListener("click",e=>{
   const o=e.target.closest("[data-openbug]"); if(o){const b=BUGS.find(x=>String(x.id)===o.dataset.openbug);if(b)openBug(b.crit,b);return}
+  const tp=e.target.closest("[data-tpl]"); if(tp){copy(TPL[tp.dataset.tpl](),"Шаблон скопирован");return}
   if(e.target.id==="bg-new"){openBug(null,{steps:"1. Открыть экран «…»\n2. …"});return}
-  if(e.target.id==="bg-blank"){copy(blankTemplate(FMT),"Пустой шаблон скопирован ("+FMTS[FMT]+")");return}
+  if(e.target.id==="bg-shot"){openEditor(false);return}
   if(e.target.id==="bg-copy"){copy(bugsAll(),"Все баги скопированы");return}
-  if(e.target.id==="bg-share"){share(bugsAll())}
+  if(e.target.id==="bg-share"){share(bugsAll());return}
+  if(e.target.id==="bg-export"){saveFile("bugs_"+stamp()+".txt",exportTxt(),"text/plain");return}
+  if(e.target.id==="bg-backup"){saveFile("wcag_backup_"+stamp()+".json",JSON.stringify({app:"wcag-helper",v:1,bugs:BUGS},null,1),"application/json");return}
 });
+$("bugs").addEventListener("change",e=>{if(e.target.id!=="bg-restore")return;const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;const r=new FileReader();r.onload=()=>importBackup(String(r.result));r.readAsText(f)});
 if(!NATIVE){$("tab-pult").hidden=true;document.querySelector("nav.tabs").style.setProperty("--tabs",4)}
+function fitCheck(){
+  const nav=document.querySelector("nav.tabs"); nav.classList.remove("ico");
+  nav.classList.toggle("ico",[...nav.querySelectorAll(".lb")].some(l=>l.offsetParent&&l.scrollWidth>l.clientWidth+1));
+  const hd=document.querySelector("header"); hd.classList.remove("flow"); hd.classList.toggle("flow",hd.offsetHeight>innerHeight*0.38);
+}
+addEventListener("resize",fitCheck);
+// высота нижней панели растёт с крупным шрифтом — отступ контента растёт вместе с ней
+try{new ResizeObserver(([e])=>document.body.style.paddingBottom=(e.target.offsetHeight+8)+"px").observe(document.querySelector("nav.tabs"))}catch(e){}
+
+/* ---------- файлы, картинки, голос: телефон или браузер ---------- */
+function stamp(){const d=new Date(),z=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}`}
+function webDownload(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function saveFile(name,text,mime){
+  if(NATIVE&&AndroidApp.saveText){const r=AndroidApp.saveText(name,text,mime);
+    if(r==="ok"){toast("Сохранено: Загрузки/WCAG/"+name);return}
+    if(r==="old"){share(text);return}
+    toast("Не удалось сохранить: "+r);return}
+  webDownload(name,new Blob([text],{type:mime+";charset=utf-8"}));toast("Файл сохранён: "+name);
+}
+function dataUrlToBlob(u){const b=atob(u.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:"image/jpeg"})}
+function saveImg(dataUrl,name){
+  if(NATIVE&&AndroidApp.saveImage){const r=AndroidApp.saveImage(dataUrl,name);toast(r==="ok"?"Сохранено в галерею: Pictures/WCAG":r==="old"?"Сохранение работает на Android 10 и новее — используй «Поделиться»":"Не удалось сохранить: "+r);return r==="ok"}
+  webDownload(name,dataUrlToBlob(dataUrl));toast("Скриншот сохранён");return true;
+}
+function shareImg(dataUrl,name){
+  if(NATIVE&&AndroidApp.shareImage){const r=AndroidApp.shareImage(dataUrl,name);if(r!=="ok")toast(r==="old"?"Нужен Android 10 или новее":"Не получилось: "+r);return}
+  const f=new File([dataUrlToBlob(dataUrl)],name,{type:"image/jpeg"});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else saveImg(dataUrl,name);
+}
+const CAN_SPEAK=(NATIVE&&!!AndroidApp.speak)||("speechSynthesis" in window);
+let speaking=false;
+function speak(text){
+  if(speaking){speaking=false;if(NATIVE&&AndroidApp.stopSpeak)AndroidApp.stopSpeak();else speechSynthesis.cancel();return false}
+  speaking=true;
+  if(NATIVE&&AndroidApp.speak)AndroidApp.speak(text);
+  else{const u=new SpeechSynthesisUtterance(text);u.lang="ru-RU";u.onend=()=>{speaking=false;$("b-speak").textContent="Прочитать вслух"};speechSynthesis.cancel();speechSynthesis.speak(u)}
+  return true;
+}
+
+/* ---------- контраст: крупный ли текст, подсказка цвета, разбор экрана ---------- */
+function bigCheck(){
+  const v=parseFloat(($("lt-size").value||"").replace(",",".")), u=$("lt-unit").value, bold=$("lt-bold").checked;
+  if(!(v>0)){$("lt-res").textContent="";return}
+  const px=u==="pt"?v*4/3:v, big=px>=24||(bold&&px>=18.66);
+  $("lt-res").textContent=big?"Крупный текст → норма 3:1. Выбрал «Крупный текст».":"Обычный текст → норма 4.5:1. Выбрал «Обычный текст».";
+  KIND=big?"large":"small"; scanVerdict();
+}
+["lt-size","lt-unit","lt-bold"].forEach(id=>$(id).addEventListener("input",bigCheck));
+// ближайший цвет текста, который проходит норму: подмешиваем чёрный или белый
+function suggestColor(f,b,t){
+  const c=[1,3,5].map(i=>parseInt(f.slice(i,i+2),16));
+  const tryDir=dark=>{for(let k=0.01;k<=1.001;k+=0.01){const h=toHex(...c.map(x=>Math.round(dark?x*(1-k):x+(255-x)*k)));if(ratioHex(h,b)>=t)return [h,k]}return null};
+  const a=tryDir(lum(b)>lum(f)), z=tryDir(!(lum(b)>lum(f)));
+  const best=[a,z].filter(Boolean).sort((x,y)=>x[1]-y[1])[0];
+  return best?best[0]:null;
+}
+let SCAN=[]; try{SCAN=JSON.parse(localStorage.getItem("scan")||"[]")}catch(e){SCAN=[]}
+let scanClearArm=false;
+function saveScan(){try{localStorage.setItem("scan",JSON.stringify(SCAN))}catch(e){}}
+function addScan(row){row.id=Date.now()+Math.random();row.on=row.bad;row.el=$("scan-el").value.trim()||"Элемент "+(SCAN.length+1);SCAN.push(row);saveScan();renderScan();$("scan-el").value="";toast("Добавлено в разбор экрана")}
+function renderScan(){
+  const box=$("scanlist");
+  if(!SCAN.length){box.innerHTML="";box.hidden=true;return}
+  box.hidden=false; scanClearArm=false;
+  const n=SCAN.filter(r=>r.on).length;
+  box.innerHTML=`<h2 class="sh">Разбор экрана</h2><p class="sevhint">Отметь элементы с багом — получится один баг со списком.</p>
+  <div class="dtwrap"><table class="dt"><thead><tr><th scope="col" aria-label="В баг">✓</th><th scope="col">Элемент</th><th scope="col">Значение</th><th scope="col">Норма</th><th scope="col">Итог</th></tr></thead><tbody>
+  ${SCAN.map(r=>`<tr><td><input type="checkbox" class="dtd" data-scan="${r.id}" ${r.on?"checked":""} aria-label="${esc(r.el)} в баг"></td><td>${esc(r.el)}<br><small class="sevhint">${esc(r.what)}</small></td><td>${esc(r.val)}</td><td>${esc(r.norm)}</td><td><span class="pill ${r.bad?"fail":"pass"}">${r.bad?"Баг "+r.crit:"OK"}</span></td></tr>`).join("")}
+  </tbody></table></div>
+  <div class="actions"><button class="btn primary" id="scan-bug" ${n?"":"disabled"}>Один баг на отмеченные (${n})</button><button class="btn" id="scan-copy">Копировать таблицу</button><button class="btn" id="scan-clear">Очистить</button></div>`;
+}
+function scanText(rows){return rows.map(r=>`— ${r.el}: ${r.what} ${r.val} (норма ${r.norm})`).join("\n")}
+$("scanlist").addEventListener("change",e=>{const c=e.target.closest("[data-scan]");if(!c)return;const r=SCAN.find(x=>String(x.id)===c.dataset.scan);if(r){r.on=c.checked;saveScan();renderScan()}});
+$("scanlist").addEventListener("click",e=>{
+  if(e.target.id==="scan-copy"){copy("Элемент | Что | Значение | Норма | Итог\n"+SCAN.map(r=>[r.el,r.what,r.val,r.norm,r.bad?"баг "+r.crit:"OK"].join(" | ")).join("\n"),"Таблица скопирована");return}
+  if(e.target.id==="scan-clear"){if(!scanClearArm){scanClearArm=true;e.target.textContent="Точно очистить?";return}SCAN=[];saveScan();renderScan();return}
+  if(e.target.id==="scan-bug"){
+    let rows=SCAN.filter(r=>r.on); if(!rows.length)return;
+    const cnt={};rows.forEach(r=>cnt[r.crit]=(cnt[r.crit]||0)+1);
+    const crit=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+    // один баг — один критерий: остальные отметки ждут своего бага
+    if(Object.keys(cnt).length>1){rows=rows.filter(r=>r.crit===crit);toast(`Один баг — один критерий. Собрал баг по ${crit}, остальные (${Object.keys(cnt).filter(c=>c!==crit).join(", ")}) заведи отдельно`)}
+    openBug(crit==="—"?null:crit,{fact:`${rows.length} ${rows.length===1?"элемент":rows.length<5?"элемента":"элементов"} ниже нормы:\n${scanText(rows)}`,steps:"1. Открыть экран «…»\n2. Запустить Accessibility Scanner и проверить экран\n3. Выбрать выделенные элементы и посмотреть результат"});
+  }
+});
+$("scan-add").onclick=()=>{const c=curRatio();if(!c){toast("Сначала введи коэффициент или цвета");return}const [t,crit,what]=KINDS[KIND];addScan({what:"контраст "+what,val:c.txt+":1",norm:t+":1",crit,bad:c.r<t})};
+$("size-add").onclick=()=>{const dp=parseFloat(($("scan-dp").value||"").replace(",","."));if(!(dp>0)){toast("Сначала введи размер");return}addScan({what:"размер цели",val:dp+" dp",norm:"24 dp",crit:"2.5.8",bad:dp<24})};
+renderScan();
+
+/* ---------- границы и классы эквивалентности ---------- */
+let BV={name:"Длина пароля",type:"len",min:8,max:20,three:false};
+try{BV=Object.assign(BV,JSON.parse(localStorage.getItem("bv")||"{}"))}catch(e){}
+const BVT={len:"Длина текста",int:"Целое число",dec:"Дробное число"};
+const sampleStr=n=>"1234567890".repeat(Math.ceil(n/10)+1).slice(0,n);
+function bvCalc(){
+  const st=BV.type==="dec"?0.01:1, fx=v=>BV.type==="dec"?(+v.toFixed(2)).toString():String(v);
+  const mn=+BV.min, mx=+BV.max, u=BV.type==="len"?" симв.":"";
+  if(!(isFinite(mn)&&isFinite(mx))||mn>mx) return null;
+  const classes=[];
+  if(!(BV.type==="len"&&mn<=0)) classes.push(["Меньше минимума",`< ${fx(mn)}${u}`,BV.type==="len"?fx(Math.max(1,Math.floor(mn/2))):fx(mn-10*st),false]);
+  classes.push(["Допустимые",`${fx(mn)}–${fx(mx)}${u}`,fx(BV.type==="dec"?(mn+mx)/2:Math.round((mn+mx)/2)),true]);
+  classes.push(["Больше максимума",`> ${fx(mx)}${u}`,fx(BV.type==="len"?mx+5:mx+10*st),false]);
+  if(BV.type==="len"&&mn>0) classes.push(["Пусто","0 символов","пустое поле",false]);
+  if(BV.type!=="len") classes.push(["Не число","буквы, пусто, пробел","abc",false]);
+  const b=[];
+  if(!(BV.type==="len"&&mn<=0)) b.push([mn-st,false]);
+  b.push([mn,true]); if(BV.three&&mx-mn>st) b.push([mn+st,true]);
+  if(BV.three&&mx-mn>2*st) b.push([mx-st,true]); if(mx!==mn) b.push([mx,true]); b.push([mx+st,false]);
+  return {classes,bounds:b.map(([v,ok])=>[fx(v),ok]),u};
+}
+function renderBV(){
+  const r=bvCalc();
+  $("c-bv").innerHTML=`
+  <details class="box dtwhy"><summary>Как это работает</summary><div class="dtwhy-b">
+    <p><b>Классы эквивалентности:</b> все значения делятся на группы, которые система обрабатывает одинаково. Из каждой группы достаточно одного значения.</p>
+    <p><b>Граничные значения:</b> ошибки чаще всего прячутся на краях. Проверяем сами границы и соседей за ними: для «от 8 до 20» это 7, 8, 20, 21.</p></div></details>
+  <label class="field">Что проверяем<input class="t2" id="bv-name" value="${esc(BV.name)}" placeholder="Например: длина пароля"></label>
+  <div class="chips" role="group" aria-label="Тип значения">${Object.entries(BVT).map(([k,n])=>`<button data-bvt="${k}" aria-pressed="${k===BV.type}">${n}</button>`).join("")}</div>
+  <div class="pair"><label class="field">Минимум<input class="t2" id="bv-min" inputmode="decimal" value="${esc(String(BV.min))}"></label><label class="field">Максимум<input class="t2" id="bv-max" inputmode="decimal" value="${esc(String(BV.max))}"></label></div>
+  <label class="sevhint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bv-three" class="dtd" ${BV.three?"checked":""}> Добавить значения рядом с границами внутри диапазона (минимум + 1 и максимум − 1)</label>
+  <div id="bv-out">${r?bvOut(r):`<p class="empty">Минимум должен быть не больше максимума.</p>`}</div>
+  <div class="actions"><button class="btn primary" id="bv-copy">Копировать тесты</button><button class="btn" id="bv-share">Поделиться</button></div>`;
+}
+function bvOut(r){
+  const len=BV.type==="len";
+  return `<section class="sec"><h2>Классы эквивалентности · ${r.classes.length}</h2><div class="box">${r.classes.map(([n,range,ex,ok])=>`<div class="row" style="border:0;border-top:1px solid var(--line);border-radius:0"><span>${n}<br><small>${esc(range)} · пример: ${esc(ex)}${len&&/^\d+$/.test(ex)?" симв.":""}</small></span><span class="pill ${ok?"pass":"fail"}">${ok?"Принимается":"Ошибка"}</span></div>`).join("")}</div></section>
+  <section class="sec"><h2>Граничные значения · ${r.bounds.length}</h2><div class="box">${r.bounds.map(([v,ok])=>`<div class="row" style="border:0;border-top:1px solid var(--line);border-radius:0"><span><b>${esc(v)}</b>${len?" симв.":""}</span><span style="display:flex;gap:8px;align-items:center">${len&&+v>0?`<button class="btn" data-copy="${sampleStr(+v)}" aria-label="Скопировать строку из ${v} символов">Строка</button>`:""}<span class="pill ${ok?"pass":"fail"}">${ok?"Принимается":"Ошибка"}</span></span></div>`).join("")}</div>
+  ${len?`<p class="sevhint">«Строка» копирует текст нужной длины из цифр — удобно вставлять в поле и считать.</p>`:""}</section>`;
+}
+function bvText(){
+  const r=bvCalc(); if(!r)return "";
+  return `Проверка: ${BV.name||"<поле>"} (${BVT[BV.type].toLowerCase()}), допустимо ${BV.min}–${BV.max}${r.u}
+
+Классы эквивалентности:
+${r.classes.map(([n,range,ex,ok],i)=>`${i+1}. ${n} (${range}): пример ${ex} → ${ok?"принимается":"ошибка"}`).join("\n")}
+
+Граничные значения:
+${r.bounds.map(([v,ok])=>`— ${v}${r.u}: ${ok?"принимается":"ошибка"}`).join("\n")}`;
+}
+function saveBV(){try{localStorage.setItem("bv",JSON.stringify(BV))}catch(e){}}
+$("c-bv").addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id==="bv-name"){BV.name=t.value;saveBV();return}
+  if(t.id==="bv-min"||t.id==="bv-max"){BV[t.id==="bv-min"?"min":"max"]=t.value.replace(",",".");saveBV();const r=bvCalc();$("bv-out").innerHTML=r?bvOut(r):`<p class="empty">Минимум должен быть не больше максимума.</p>`;return}
+});
+$("c-bv").addEventListener("change",e=>{if(e.target.id==="bv-three"){BV.three=e.target.checked;saveBV();renderBV()}});
+$("c-bv").addEventListener("click",e=>{
+  const t=e.target.closest("[data-bvt]"); if(t){BV.type=t.dataset.bvt;saveBV();renderBV();return}
+  if(e.target.id==="bv-copy"){copy(bvText(),"Тесты скопированы");return}
+  if(e.target.id==="bv-share"){share(bvText())}
+});
+
+/* ---------- скриншот: обвести и размыть ---------- */
+let ED={img:null,ops:[],tool:"box",cur:null,fromBug:false};
+function openEditor(fromBug){ED.fromBug=!!fromBug;$("ed").hidden=false;if(!ED.img)$("ed-in").click()}
+function closeEditor(){$("ed").hidden=true}
+function edDraw(){
+  const c=$("ed-c"),x=c.getContext("2d");if(!ED.img)return;
+  x.imageSmoothingEnabled=true;x.drawImage(ED.img,0,0);
+  [...ED.ops,...(ED.cur?[ED.cur]:[])].forEach(o=>{
+    const r={x:Math.min(o.x,o.x2),y:Math.min(o.y,o.y2),w:Math.abs(o.x2-o.x),h:Math.abs(o.y2-o.y)};
+    if(r.w<3||r.h<3)return;
+    if(o.t==="blur"){ // пикселизация: уменьшаем область и растягиваем обратно
+      const k=Math.max(6,Math.round(c.width/60)),tw=Math.max(1,Math.round(r.w/k)),th=Math.max(1,Math.round(r.h/k));
+      const tc=document.createElement("canvas");tc.width=tw;tc.height=th;tc.getContext("2d").drawImage(c,r.x,r.y,r.w,r.h,0,0,tw,th);
+      x.imageSmoothingEnabled=false;x.drawImage(tc,0,0,tw,th,r.x,r.y,r.w,r.h);x.imageSmoothingEnabled=true;
+    }else{x.lineWidth=Math.max(4,c.width/140);x.strokeStyle="#ff1744";x.strokeRect(r.x,r.y,r.w,r.h)}
+  });
+}
+function edPos(e){const c=$("ed-c"),b=c.getBoundingClientRect();return [(e.clientX-b.left)/b.width*c.width,(e.clientY-b.top)/b.height*c.height]}
+$("ed-in").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f){if(!ED.img)closeEditor();return}
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{ED.img=im;ED.ops=[];const c=$("ed-c");c.width=im.naturalWidth;c.height=im.naturalHeight;$("ed-box").hidden=false;edDraw()};im.src=r.result};r.readAsDataURL(f);
+});
+$("ed-c").addEventListener("pointerdown",e=>{if(!ED.img)return;e.preventDefault();$("ed-c").setPointerCapture(e.pointerId);const [x,y]=edPos(e);ED.cur={t:ED.tool,x,y,x2:x,y2:y}});
+$("ed-c").addEventListener("pointermove",e=>{if(!ED.cur)return;const [x,y]=edPos(e);ED.cur.x2=x;ED.cur.y2=y;edDraw()});
+const edUp=()=>{if(!ED.cur)return;if(Math.abs(ED.cur.x2-ED.cur.x)>3&&Math.abs(ED.cur.y2-ED.cur.y)>3)ED.ops.push(ED.cur);ED.cur=null;edDraw()};
+$("ed-c").addEventListener("pointerup",edUp);$("ed-c").addEventListener("pointercancel",edUp);
+document.querySelectorAll("[data-tool]").forEach(b=>b.addEventListener("click",()=>{ED.tool=b.dataset.tool;document.querySelectorAll("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",x===b))}));
+$("ed-undo").onclick=()=>{ED.ops.pop();edDraw()};
+$("ed-new").onclick=()=>$("ed-in").click();
+const edOut=()=>$("ed-c").toDataURL("image/jpeg",0.9);
+function edMarkAttached(){if(ED.fromBug&&!$("bug").hidden){const v=$("b-att").value.trim();if(!/скриншот с пометками/.test(v)){$("b-att").value=(v?v+", ":"")+"скриншот с пометками";buildBug()}}}
+$("ed-save").onclick=()=>{if(saveImg(edOut(),"wcag_"+stamp()+".jpg"))edMarkAttached()};
+$("ed-share").onclick=()=>{shareImg(edOut(),"wcag_"+stamp()+".jpg");edMarkAttached()};
+$("ed-close").onclick=closeEditor;
+$("ed").addEventListener("click",e=>{if(e.target.id==="ed")closeEditor()});
+$("b-shot").onclick=()=>openEditor(true);
+
+/* ---------- окно бага: голос и история окружений ---------- */
+let ENVS=[];try{ENVS=JSON.parse(localStorage.getItem("envs")||"[]")}catch(e){}
+function renderEnvs(){$("envs").innerHTML=ENVS.map(v=>`<option value="${esc(v)}"></option>`).join("")}
+function rememberEnv(v){v=(v||"").trim();if(!v)return;ENVS=[v,...ENVS.filter(x=>x!==v)].slice(0,6);try{localStorage.setItem("envs",JSON.stringify(ENVS))}catch(e){}renderEnvs()}
+renderEnvs();
+$("b-env").addEventListener("change",e=>rememberEnv(e.target.value));
+$("b-speak").hidden=!CAN_SPEAK;
+$("b-speak").onclick=()=>{const b=curBug();const on=speak(bugText(b,"text").replace(/https?:\/\/\S+/g,"").replace(/—/g,","));$("b-speak").textContent=on?"Остановить":"Прочитать вслух"};
+
+/* ---------- шаблоны, экспорт, резервная копия ---------- */
+const TPL={
+ bug:()=>blankTemplate("text"),
+ tc:()=>"Название: \nПредусловия: \nШаги:\n1. \n2. \n3. \nОжидаемый результат: \nОкружение: \nСвязь: WCAG ",
+ retest:()=>"Ретест проведён, версия ___. Ошибка ___ (не воспроизводится / воспроизводится), ___."
+};
+function exportTxt(){return `Баг-репорты · ${new Date().toLocaleDateString("ru-RU")} · ${BUGS.length} шт.\n\n`+BUGS.map((b,i)=>`№${i+1}\n`+bugText(b,"text")).join("\n\n────────\n\n")}
+function importBackup(text){
+  let data;try{data=JSON.parse(text)}catch(e){toast("Это не файл резервной копии");return}
+  const list=Array.isArray(data)?data:data.bugs;
+  if(!Array.isArray(list)){toast("В файле нет багов");return}
+  let added=0;list.forEach(b=>{if(b&&b.id&&!BUGS.some(x=>x.id===b.id)){BUGS.push(b);added++}});
+  BUGS.sort((a,b)=>(b.time||0)-(a.time||0));saveBugs();renderBugs();
+  toast(added?`Восстановлено багов: ${added}`:"Новых багов в копии нет");
+}
 
 /* ---------- вкладки и переходы ---------- */
-const TITLES={find:"Найти критерий",check:"Проверка",pult:"Пульт тестировщика",bugs:"Мои баги",sheets:"Шпаргалки"};
+const TITLES={find:"WCAG помощник",check:"Проверка",pult:"Пульт тестировщика",bugs:"Мои баги",sheets:"Шпаргалки"};
 let TAB="find", CHECK="contrast";
 function go(tab,sub){
   TAB=tab;
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
   ["find","check","pult","bugs","sheets"].forEach(t=>$("p-"+t).classList.toggle("on",t===tab));
-  $("title").textContent=TITLES[tab]; $("title").hidden=tab==="find";
+  $("title").textContent=TITLES[tab];
   $("hd-find").hidden=tab!=="find"; $("hd-sheets").hidden=tab!=="sheets"; $("hd-check").hidden=tab!=="check";
   if(tab==="sheets"){if(sub)SHEET=sub;renderSheet()}
   if(tab==="check"){if(sub)CHECK=sub;showCheck()}
   if(tab==="pult")renderPult();
   if(tab==="bugs")renderBugs();
+  fitCheck();
   window.scrollTo(0,0);
 }
 document.querySelector("nav.tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){fromSheet=false;go(b.dataset.tab)}});
@@ -1391,6 +1718,8 @@ window.route=function(r){
   if(r==="contrast")go("check","contrast");
   else if(r==="list")go("check","list");
   else if(r==="dt")go("check","dt");
+  else if(r==="bv")go("check","bv");
+  else if(r==="terms")go("sheets","terms");
   else if(r==="pult")go("pult");
   else if(r==="bugs")go("bugs");
   else if(["sr","zoom","wcag"].includes(r))go("sheets",r);
@@ -1398,6 +1727,7 @@ window.route=function(r){
 };
 // Кнопка «Назад» Android: true — обработано внутри
 window.goBack=function(){
+  if(!$("ed").hidden){closeEditor();return true}
   if(!$("bug").hidden){closeBug();return true}
   if(TAB!=="find"){go("find");return true}
   if(fromSheet){fromSheet=false;$("q").value="";render();go("sheets");return true}
@@ -1405,9 +1735,13 @@ window.goBack=function(){
   if($("q").value){$("q").value="";render();window.scrollTo(0,0);return true}
   return false;
 };
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("bug").hidden)closeBug()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("ed").hidden)closeEditor();else if(!$("bug").hidden)closeBug()});
+// Крупный режим: больше текст и контраст, не зависит от настроек телефона
+function setBig(on){document.documentElement.classList.toggle("big",on);setTimeout(fitCheck,0);$("big-btn").setAttribute("aria-pressed",on);try{localStorage.setItem("big",on?"1":"")}catch(e){}}
+try{setBig(localStorage.getItem("big")==="1")}catch(e){}
+$("big-btn").onclick=()=>{const on=!document.documentElement.classList.contains("big");setBig(on);toast(on?"Крупный режим включён":"Обычный режим")};
 
-render(); calc(); route(location.hash);
+render(); calc(); route(location.hash); fitCheck();
 if(!NATIVE&&"serviceWorker" in navigator&&location.protocol.startsWith("http")){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 </script>
 </body>

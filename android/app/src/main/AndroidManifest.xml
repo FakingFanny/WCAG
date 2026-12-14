@@ -38,7 +38,7 @@
                 android:value="Accessibility testing grid overlay" />
         </service>
 
-        <service android:name=".TalkbackTile" android:exported="true" android:label="TalkBack"
+        <service android:name=".TalkbackTile" android:exported="true" android:label="Скринридер"
             android:icon="@drawable/ic_tile_talkback" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>

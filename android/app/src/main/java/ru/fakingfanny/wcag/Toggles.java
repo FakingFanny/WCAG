@@ -29,16 +29,33 @@ final class Toggles {
     }
 
     // ---------- TalkBack ----------
+    /** Скринридер телефона: Google TalkBack или Huawei/Honor ScreenReader. Включённый — в приоритете. */
     static ComponentName talkback(Context c) {
         AccessibilityManager am = (AccessibilityManager) c.getSystemService(Context.ACCESSIBILITY_SERVICE);
         if (am == null) return null;
+        List<ComponentName> found = new ArrayList<>();
         for (AccessibilityServiceInfo i : am.getInstalledAccessibilityServiceList()) {
             if (i.getResolveInfo() == null) continue;
             ServiceInfo si = i.getResolveInfo().serviceInfo;
             String full = (si.packageName + "/" + si.name).toLowerCase();
-            if (full.contains("talkback")) return new ComponentName(si.packageName, si.name);
+            if (full.contains("talkback") || full.contains("screenreader")) found.add(new ComponentName(si.packageName, si.name));
         }
-        return null;
+        if (found.isEmpty()) return null;
+        List<String> on = enabledServices(c.getContentResolver());
+        for (ComponentName cn : found) for (String s : on) if (cn.equals(ComponentName.unflattenFromString(s))) return cn;
+        String maker = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase();
+        boolean huawei = maker.contains("huawei") || maker.contains("honor");
+        for (ComponentName cn : found) {
+            boolean sr = cn.flattenToString().toLowerCase().contains("screenreader");
+            if (sr == huawei) return cn;
+        }
+        return found.get(0);
+    }
+
+    static String readerName(Context c) {
+        ComponentName cn = talkback(c);
+        if (cn == null) return "";
+        return cn.flattenToString().toLowerCase().contains("screenreader") ? "ScreenReader" : "TalkBack";
     }
 
     private static List<String> enabledServices(ContentResolver cr) {
@@ -119,6 +136,7 @@ final class Toggles {
         return "{\"secure\":" + hasSecure(c)
                 + ",\"overlay\":" + hasOverlay(c)
                 + ",\"tbFound\":" + tbFound
+                + ",\"tbName\":\"" + readerName(c) + "\""
                 + ",\"talkback\":" + (tbFound && isTalkback(c))
                 + ",\"font\":" + font(c)
                 + ",\"animOff\":" + animOff(c)

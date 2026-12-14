@@ -240,6 +240,24 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
 .dte{min-width:80px;padding:8px 10px!important}
 .dt .dtn{margin:auto}
 .dtd{width:22px;height:22px;accent-color:var(--brand)}
+
+/* v8 */
+.scan{display:grid;gap:10px}
+.sh{margin:0;font-size:18px;font-weight:800}
+.verdict{border-radius:16px;padding:14px;display:grid;gap:4px;border:2px solid var(--line);background:var(--surface)}
+.verdict.bad{border-color:var(--bad);background:var(--bad-bg)}
+.verdict.good{border-color:var(--a);background:var(--a-bg)}
+.verdict .big{font-size:22px;font-weight:800}
+.verdict.bad .big{color:var(--bad)} .verdict.good .big{color:var(--a)}
+.lintbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.lintbox h3{margin:0;font-size:14px;font-weight:800}
+.lint{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+.lint li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:6px}
+.lint li.ok{color:var(--muted)} .lint li.ok span:first-child{color:var(--a);font-weight:800}
+.lint li.no span:first-child{color:var(--bad);font-weight:800}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.answer.none{border-color:var(--muted)}
+.answer .note-t{margin:0;color:var(--fg)}
 </style>
 </head>
 <body>
@@ -268,6 +286,17 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
 <main id="p-find" class="on"><div class="in list" id="list" aria-live="polite"></div></main>
 
 <main id="p-check"><div class="in cwrap" id="c-contrast">
+  <section class="scan">
+    <h2 class="sh">Разбор контраста</h2>
+    <div class="chips" id="kind" role="group" aria-label="Что в рамке">
+      <button data-k="small" aria-pressed="true">Обычный текст</button>
+      <button data-k="large" aria-pressed="false">Крупный текст</button>
+      <button data-k="icon" aria-pressed="false">Иконка, граница поля</button>
+    </div>
+    <label class="field">Коэффициент из Accessibility Scanner<input class="t2" id="scan-r" inputmode="decimal" autocomplete="off" placeholder="Например 2.86 — или возьми цвета ниже"></label>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+    <div class="actions"><button class="btn primary" id="c-bug">Завести баг</button></div>
+  </section>
   <section class="shot">
     <label class="btn primary" for="shot-in" style="justify-self:start">Открыть скриншот</label>
     <input type="file" id="shot-in" accept="image/*" hidden>
@@ -287,8 +316,14 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
   <div class="actions"><button class="btn" id="swap">⇅ Поменять местами</button></div>
   <div class="preview" id="prev"><span class="ratio" id="ratio">4.54:1</span><span>Пример обычного текста</span><span style="font-size:24px;font-weight:700">Крупный текст</span></div>
   <div id="res" style="display:grid;gap:8px"></div>
-  <div class="actions"><button class="btn primary" id="c-bug">Завести баг по контрасту</button></div>
   <p class="note">Крупный текст — от 18pt (≈ 24sp) или от 14pt жирным (≈ 18.7sp). Неактивные элементы и логотипы требованию не подлежат.</p>
+  <section class="scan">
+    <h2 class="sh">Размер кнопки из сканера</h2>
+    <label class="field">Меньшая сторона, dp<input class="t2" id="scan-dp" inputmode="decimal" autocomplete="off" placeholder="Например 36"></label>
+    <div id="size-res"></div>
+    <div class="actions"><button class="btn primary" id="size-bug">Завести баг</button></div>
+    <p class="note">Accessibility Scanner показывает размер в dp. Требование WCAG 2.5.8 — 24 CSS px, на Android это примерно 24 dp. Кнопка меньше 24 dp не нарушает 2.5.8, если вокруг неё достаточно пустого места.</p>
+  </section>
 </div>
 <div class="in cwrap" id="c-list" hidden></div>
 <div class="in cwrap" id="c-dt" hidden></div>
@@ -313,33 +348,47 @@ table.dt{border-collapse:collapse;width:100%;font-size:15px}
   <div class="bsheet" role="dialog" aria-modal="true" aria-labelledby="bug-h">
     <div class="grab"></div>
     <h2 id="bug-h">Баг-репорт</h2>
-    <label class="field">Критерий WCAG<input class="t" id="b-crit" inputmode="decimal" autocomplete="off" placeholder="Например 1.4.3 — можно оставить пустым" aria-describedby="b-crit-hint"><span class="sevhint" id="b-crit-hint">Можно оставить пустым</span></label>
-    <label class="field">Где (экран и элемент)<input class="t" id="b-where" placeholder="Экран «Корзина», кнопка «Удалить»"></label>
-    <label class="field">Что не так (фактический результат)<textarea id="b-fact"></textarea></label>
+    <label class="field">Где (экран и элемент) — из этого и «что не так» собирается заголовок<input class="t" id="b-where" placeholder="Купер, экран «Корзина», иконка удаления"></label>
+    <label class="field">Предусловия<textarea id="b-pre" placeholder="ScreenReader включён, шрифт «Огромный», пользователь авторизован"></textarea></label>
+    <label class="field">Шаги<textarea id="b-steps"></textarea></label>
+    <label class="field">Фактический результат<textarea id="b-fact"></textarea></label>
     <label class="field">Ожидаемый результат<textarea id="b-exp" placeholder="Как должно быть"></textarea></label>
-    <label class="field">Шаги воспроизведения<textarea id="b-steps"></textarea></label>
-    <div class="field">Критичность
+    <label class="field">Локализация<textarea id="b-loc" placeholder="Где ещё проверял и что получилось: другой экран, другой телефон, TalkBack и ScreenReader"></textarea></label>
+    <label class="field">Нарушение: критерий WCAG<input class="t" id="b-crit" inputmode="decimal" autocomplete="off" placeholder="Например 1.4.11" aria-describedby="b-crit-hint"><span class="sevhint" id="b-crit-hint"></span></label>
+    <label class="field">Окружение — запоминается для следующих багов<input class="t" id="b-env" placeholder="Huawei P40, EMUI 12, Купер 5.3.1"></label>
+    <label class="field">Вложения<input class="t" id="b-att" placeholder="скриншот, видео"></label>
+    <div class="field">Критичность — насколько вредит пользователю
       <div class="sev" id="b-sev">
-        <button data-v="Блокер" aria-pressed="false">Блокер</button>
-        <button data-v="Высокая" aria-pressed="true">Высокая</button>
-        <button data-v="Средняя" aria-pressed="false">Средняя</button>
-        <button data-v="Низкая" aria-pressed="false">Низкая</button>
+        <button data-v="Blocker" aria-pressed="false">Blocker</button>
+        <button data-v="Critical" aria-pressed="false">Critical</button>
+        <button data-v="Major" aria-pressed="true">Major</button>
+        <button data-v="Minor" aria-pressed="false">Minor</button>
+        <button data-v="Trivial" aria-pressed="false">Trivial</button>
       </div>
       <p class="sevhint" id="b-sevhint"></p>
     </div>
+    <div class="field">Приоритет — как срочно чинить
+      <div class="sev" id="b-prio">
+        <button data-v="Высокий" aria-pressed="false">Высокий</button>
+        <button data-v="Средний" aria-pressed="true">Средний</button>
+        <button data-v="Низкий" aria-pressed="false">Низкий</button>
+      </div>
+      <p class="sevhint" id="b-priohint"></p>
+    </div>
+    <div class="lintbox"><h3 id="b-lint-h">Проверка перед отправкой</h3><ul class="lint" id="b-lint"></ul></div>
     <div class="field">Формат
       <div class="sev" id="b-fmt">
         <button data-f="text" aria-pressed="true">Текст</button>
-        <button data-f="cloud" aria-pressed="false">Jira Cloud</button>
+        <button data-f="md" aria-pressed="false">Markdown</button>
         <button data-f="server" aria-pressed="false">Jira Server</button>
       </div>
       <p class="sevhint" id="b-fmthint"></p>
     </div>
-    <div class="field">Заголовок (Summary)<pre class="out" id="b-title"></pre></div>
-    <div class="field">Описание (Description)<pre class="out" id="b-out"></pre></div>
+    <div class="field">Заголовок<pre class="out" id="b-title"></pre></div>
+    <div class="field">Готовый текст<pre class="out" id="b-out"></pre></div>
     <div class="actions">
       <button class="btn primary" id="b-copy-title">Копировать заголовок</button>
-      <button class="btn primary" id="b-copy">Копировать описание</button>
+      <button class="btn primary" id="b-copy">Копировать текст</button>
       <button class="btn" id="b-share">Поделиться</button>
       <button class="btn" id="b-save">Сохранить</button>
       <button class="btn" id="b-del" hidden>Удалить</button>
@@ -570,11 +619,16 @@ const SYN=[
  [[["подробнее","здесь","тут","ссылк"],["непонят","одинаков","не ясно","куда"]],["2.4.4"]],
  [[["текст картинк","картинкой текст","текст на картинк","текст на баннер"]],["1.4.5"]],
  [[["подсказк","тултип","попап","всплыв"],["исчеза","пропада","не закр","мешает"]],["1.4.13"]],
- [[["анимац","движен","параллакс"],["укачива","тошн","отключ","мешает"]],["2.3.3","2.2.2"]]
+ [[["анимац","движен","параллакс"],["укачива","тошн","отключ","мешает"]],["2.3.3","2.2.2"]],
+ [[["баннер","реклам","плашк","промо"],["уезжа","сам","листа","двига","прокруч","меняет"]],["2.2.2"]],
+ [[["серая","серый","бледн","светл"],["подсказк","плейсхолд","в поиск","в поле"]],["1.4.3"]],
+ [[["лупа","увелич","зум","масштаб"],["каретк","курсор","ввод","набор","печата"]],["2.4.11","1.4.10"],0,"Точного критерия WCAG нет: то, что лупа не следует за кареткой, — поведение системной лупы и приложения. Ближайшие по смыслу — ниже. Можно завести баг без критерия, указав это в «Нарушении»."]
 ];
+let SYN_NOTE=null;
 function synHits(qn){
-  const hits={};
-  SYN.forEach(([groups,ids,adj])=>{
+  const hits={}; SYN_NOTE=null;
+  SYN.forEach(([groups,ids,adj,note])=>{
+    if(note&&groups.every(g=>g.some(s=>qn.includes(s)))) SYN_NOTE=note;
     // чем больше групп совпало, тем конкретнее симптом
     if(groups.every(g=>g.some(s=>qn.includes(s)))) ids.forEach((id,i)=>{hits[id]=Math.max(hits[id]||0,80+groups.length*10+(adj||0)-i*10)});
   });
@@ -642,7 +696,12 @@ function render(){
   const hidden=(showAAA||exact)?0:res.filter(i=>i.l==="AAA").length;
   if(!showAAA&&!exact) res=res.filter(i=>i.l!=="AAA");
   const top=Object.keys(hits).sort((x,y)=>hits[y]-hits[x]).filter(id=>!inCtx||inCtx.has(id)).slice(0,3);
-  let html=top.length?`<div class="answer"><p class="label">Скорее всего это</p><div class="pills">${top.map(id=>`<button data-jump="${id}">${id}<small>${esc(byId[id].ru)}</small></button>`).join("")}</div></div>`:"";
+  const pills=ids=>`<div class="pills">${ids.map(id=>`<button data-jump="${id}">${id}<small>${esc(byId[id].ru)}</small></button>`).join("")}</div>`;
+  const newBug=`<div class="actions"><button class="btn" data-newbug="1">Завести баг без критерия</button></div>`;
+  let html="";
+  if(SYN_NOTE&&tokens.length) html=`<div class="answer none"><p class="label">Точного критерия нет</p><p class="note-t">${esc(SYN_NOTE)}</p>${top.length?pills(top):""}${newBug}</div>`;
+  else if(top.length) html=`<div class="answer"><p class="label">Скорее всего это</p>${pills(top)}</div>`;
+  else if(tokens.length>=2&&!tokens.some(t=>byId[t])&&Math.max(0,...items.map(it=>score(it,tokens)))<12) html=`<div class="answer none"><p class="label">Точного совпадения нет</p><p class="note-t">${res.length?"Ниже — ближайшие критерии по словам. Если ни один не подходит, это может быть баг без критерия WCAG.":"Похоже, для этой проблемы нет критерия WCAG. Её всё равно можно завести как баг."}</p>${newBug}</div>`;
   html+=res.map(card).join("");
   if(!res.length) html+=`<p class="empty">Ничего не нашлось. Опиши проблему по-другому, например «кнопка без названия», или введи номер.</p>`;
   if(hidden) html+=`<div class="more">Ещё ${hidden} уровня AAA <button id="aaa">Показать</button></div>`;
@@ -653,7 +712,7 @@ function render(){
 function renderCtx(){$("ctx").innerHTML=CTX.map(([k,n])=>`<button data-ctx="${k}" aria-pressed="${k===CTXSEL}">${n}</button>`).join("")}
 renderCtx();
 $("ctx").addEventListener("click",e=>{const b=e.target.closest("[data-ctx]");if(!b)return;CTXSEL=b.dataset.ctx;try{localStorage.setItem("ctx",CTXSEL)}catch(_){}renderCtx();render();window.scrollTo(0,0)});
-$("list").addEventListener("click",e=>{const j=e.target.closest("[data-jump]");if(!j)return;const c=$("list").querySelector(`.card[data-id="${j.dataset.jump}"]`);if(c){toggleCard(c,true);c.scrollIntoView({block:"start"})}});
+$("list").addEventListener("click",e=>{if(e.target.closest("[data-newbug]")){openBug(null,{fact:$("q").value.trim()});return}const j=e.target.closest("[data-jump]");if(!j)return;const c=$("list").querySelector(`.card[data-id="${j.dataset.jump}"]`);if(c){toggleCard(c,true);c.scrollIntoView({block:"start"})}});
 function toggleCard(c,force){
   const open=force!==undefined?force:!c.classList.contains("open");
   c.classList.toggle("open",open);
@@ -664,77 +723,116 @@ $("tags").innerHTML=QUICK.map(w=>`<button>${w}</button>`).join("");
 $("tags").addEventListener("click",e=>{if(e.target.tagName==="BUTTON"){$("q").value=e.target.textContent;render();window.scrollTo(0,0)}});
 
 /* ---------- баг-репорт ---------- */
-const SEV={"Блокер":"Пользователь не может выполнить задачу (например, оплатить с TalkBack).","Высокая":"Задачу выполнить очень трудно, обходной путь неочевиден.","Средняя":"Неудобно, но есть понятный обходной путь.","Низкая":"Мелкая неточность, на выполнение задачи не влияет."};
-const FMTS={text:"Обычный текст",cloud:"Jira Cloud",server:"Jira Server"};
+// Критичность — насколько вредит пользователю. Приоритет — как срочно чинить. Это разные поля.
+const SEV={"Blocker":"Работа невозможна, обхода нет: например, со скринридером нельзя войти или оплатить.","Critical":"Ключевая функция не работает или очень трудна, обход неочевиден.","Major":"Заметная проблема, мешает, но обходной путь есть.","Minor":"Неудобство, на выполнение задачи почти не влияет.","Trivial":"Косметика: опечатка, мелкая неточность без потери смысла."};
+const PRIO={"Высокий":"Чинить в ближайшем релизе.","Средний":"Чинить в плановом порядке.","Низкий":"Чинить, когда будет время."};
+const OLD_SEV={"Блокер":"Blocker","Высокая":"Critical","Средняя":"Major","Низкая":"Minor"};
+const FMTS={text:"Текст",md:"Markdown",server:"Jira Server"};
 let BUGS=[];
 try{BUGS=JSON.parse(localStorage.getItem("bugs")||"[]")}catch(e){BUGS=[]}
 function saveBugs(){try{localStorage.setItem("bugs",JSON.stringify(BUGS))}catch(e){}}
-let FMT="text"; try{FMT=localStorage.getItem("fmt")||"text"}catch(e){}
-let bugIt=null, bugId=null, sev="Высокая", lastFocus=null, delArm=false;
+let FMT="text"; try{FMT=localStorage.getItem("fmt")||"text"; if(FMT==="cloud")FMT="md"}catch(e){}
+let ENVP=""; try{ENVP=localStorage.getItem("env")||""}catch(e){}
+let bugIt=null, bugId=null, sev="Major", prio="Средний", lastFocus=null, delArm=false;
 
 // crit может быть null — тогда это обычный баг без WCAG
 function openBug(crit,pre){
   pre=pre||{};
   bugIt=crit&&byId[crit]?byId[crit]:null; bugId=pre.id||null; lastFocus=document.activeElement; delArm=false;
-  $("b-crit").value=bugIt?bugIt.id:"";
+  $("b-crit").value=bugIt?bugIt.id:""; critHint();
   $("b-where").value=pre.where||"";
+  $("b-pre").value=pre.pre||"";
   $("b-fact").value=pre.fact||"";
   $("b-exp").value=pre.exp!==undefined?pre.exp:(bugIt?bugIt.how:"");
   $("b-steps").value=pre.steps||("1. Открыть экран «…»\n"+(bugIt&&bugIt.t?bugIt.t[0].map((s,i)=>(i+2)+". "+toInf(s)).join("\n"):"2. …"));
+  $("b-loc").value=pre.loc||"";
+  $("b-env").value=pre.env||ENVP||device();
+  $("b-att").value=pre.att||"";
   $("b-del").hidden=!bugId; $("b-del").textContent="Удалить";
   $("b-save").textContent=bugId?"Сохранено":"Сохранить";
-  setFmt(FMT); setSev(pre.sev||sev); bugHead(); $("bug").hidden=false; buildBug();
+  setFmt(FMT); setPrio(pre.prio||prio); setSev(OLD_SEV[pre.sev]||pre.sev||sev); bugHead(); $("bug").hidden=false; buildBug();
   if(!bugId)$("b-where").focus(); else {$("bug-h").setAttribute("tabindex","-1");$("bug-h").focus()}
 }
 // «Включи TalkBack» → «Включить TalkBack»: в баг-репорте шаги пишут в инфинитиве
 const INF={"Включи":"Включить","Пройди":"Пройти","Открой":"Открыть","Сделай":"Сделать","Измерь":"Измерить","Поставь":"Поставить","Найди":"Найти","Поверни":"Повернуть","Подключи":"Подключить","Вызови":"Вызвать","Отправь":"Отправить","Коснись":"Коснуться","Сравни":"Сравнить","Меняй":"Изменить","Перемещай":"Переместить","Прочитай":"Прочитать","Запусти":"Запустить","Посмотри":"Посмотреть","Проверь":"Проверить","Увеличь":"Увеличить","Отметь":"Отметить"};
 const toInf=s=>s.replace(/^([А-ЯЁ][а-яё]+)/,w=>INF[w]||w);
-function bugHead(){$("bug-h").textContent=(bugId?"Баг":"Новый баг")+(bugIt?" · WCAG "+bugIt.id:"");$("b-fact").placeholder=bugIt&&bugIt.t?bugIt.t[1]:"Опиши, что происходит"}
+function bugHead(){$("bug-h").textContent=(bugId?"Баг":"Новый баг")+(bugIt?" · WCAG "+bugIt.id:"");$("b-fact").placeholder=bugIt&&bugIt.t?bugIt.t[1]:"Что происходит на самом деле, с цифрами"}
+function critHint(){const v=$("b-crit").value.trim(),it=byId[v]||null;$("b-crit-hint").textContent=v&&!it?"Нет такого критерия — проверь номер":(it?it.ru+" · "+it.l:"Можно оставить пустым, если точного критерия нет")}
 function closeBug(){ $("bug").hidden=true; if(lastFocus&&document.contains(lastFocus))lastFocus.focus(); if(TAB==="bugs")renderBugs(); }
-function setSev(v){sev=v;document.querySelectorAll("#b-sev button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("b-sevhint").textContent=SEV[v];buildBug()}
-function setFmt(v){FMT=v;try{localStorage.setItem("fmt",v)}catch(e){}document.querySelectorAll("#b-fmt button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===v));$("b-fmthint").textContent={text:"Для Telegram, почты и любых трекеров.",cloud:"Markdown: Jira Cloud превращает его в заголовки и списки при вставке.",server:"Wiki-разметка: для Jira Server и Data Center."}[v];buildBug()}
+function setSev(v){if(!SEV[v])v="Major";sev=v;document.querySelectorAll("#b-sev button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("b-sevhint").textContent=SEV[v];buildBug()}
+function setPrio(v){if(!PRIO[v])v="Средний";prio=v;document.querySelectorAll("#b-prio button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("b-priohint").textContent=PRIO[v];buildBug()}
+function setFmt(v){FMT=v;try{localStorage.setItem("fmt",v)}catch(e){}document.querySelectorAll("#b-fmt button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===v));$("b-fmthint").textContent={text:"Шаблон с подписями полей: для Telegram, почты и любого трекера.",md:"Markdown: для Яндекс Трекера и Jira Cloud — превращается в заголовки и списки.",server:"Wiki-разметка: для Jira Server и Data Center."}[v];buildBug()}
 
 function bugTitle(b){
   const it=b.crit?byId[b.crit]:null, where=b.where||"<экран, элемент>", fact=b.fact||(it&&it.t?it.t[1]:"<что не так>");
-  return `${it?"[A11y] ":""}${where}: ${fact.split(/\n|\.\s/)[0]}`;
+  return `${where}: ${fact.split(/\n|\.\s/)[0].replace(/\s*\([^)]*\)/g,"")}`;
 }
-function bugBody(b,fmt){
+function bugParts(b){
   const it=b.crit?byId[b.crit]:null;
-  const fact=b.fact||(it&&it.t?it.t[1]:"<что не так>");
-  const exp=b.exp||(it?it.how:"<как должно быть>");
-  const steps=(b.steps||"").split("\n").map(s=>s.replace(/^\s*\d+[.)]\s*/,"").trim()).filter(Boolean);
-  const url=it?`https://www.w3.org/WAI/WCAG22/Understanding/${slug(it.en)}`:"";
-  const crit=it?`WCAG 2.2 ${it.id} ${it.en} (${it.ru}), уровень ${it.l}`:"";
-  const env=b.env||device();
+  return {
+    it,
+    fact:b.fact||(it&&it.t?it.t[1]:"<что происходит>"),
+    exp:b.exp||(it?it.how:"<как должно быть>"),
+    steps:(b.steps||"").split("\n").map(s=>s.replace(/^\s*\d+[.)]\s*/,"").trim()).filter(Boolean),
+    url:it?`https://www.w3.org/WAI/WCAG22/Understanding/${slug(it.en)}`:"",
+    crit:it?`WCAG 2.2 ${it.id} ${it.en} (${it.ru}), уровень ${it.l}`:"",
+    env:b.env||device(), pre:b.pre||"—", loc:b.loc||"—", att:b.att||"—",
+    sev:OLD_SEV[b.sev]||b.sev||"Major", prio:b.prio||"Средний"
+  };
+}
+// Порядок полей — как в шаблоне наставника
+function bugBody(b,fmt){
+  const p=bugParts(b);
   if(fmt==="server") return [
-    `*Окружение:* ${env}`, ...(crit?[`*Критерий:* [${crit}|${url}]`]:[]), `*Критичность:* ${b.sev}`,"",
-    "h3. Шаги воспроизведения", ...steps.map(s=>"# "+s),"",
-    "h3. Фактический результат", fact,"",
-    "h3. Ожидаемый результат", exp,"",
-    "h3. Вложения","Скриншот / видео: "
+    `*Критичность:* ${p.sev}`,`*Приоритет:* ${p.prio}`,`*Окружение:* ${p.env}`,`*Предусловия:* ${p.pre}`,"",
+    "h3. Шаги", ...p.steps.map(s=>"# "+s),"",
+    "h3. Фактический результат", p.fact,"",
+    "h3. Ожидаемый результат", p.exp,"",
+    `*Локализация:* ${p.loc}`,
+    `*Нарушение:* ${p.it?`[${p.crit}|${p.url}]`:"WCAG —"}`,
+    `*Вложения:* ${p.att}`
   ].join("\n").replace(/\n{3,}/g,"\n\n");
-  if(fmt==="cloud") return [
-    `**Окружение:** ${env}`, ...(crit?[`**Критерий:** [${crit}](${url})`]:[]), `**Критичность:** ${b.sev}`,"",
-    "### Шаги воспроизведения", ...steps.map((s,i)=>`${i+1}. ${s}`),"",
-    "### Фактический результат", fact,"",
-    "### Ожидаемый результат", exp,"",
-    "### Вложения","Скриншот / видео: "
+  if(fmt==="md") return [
+    `**Критичность:** ${p.sev}  `,`**Приоритет:** ${p.prio}  `,`**Окружение:** ${p.env}  `,`**Предусловия:** ${p.pre}`,"",
+    "### Шаги", ...p.steps.map((s,i)=>`${i+1}. ${s}`),"",
+    "### Фактический результат", p.fact,"",
+    "### Ожидаемый результат", p.exp,"",
+    `**Локализация:** ${p.loc}  `,
+    `**Нарушение:** ${p.it?`[${p.crit}](${p.url})`:"WCAG —"}  `,
+    `**Вложения:** ${p.att}`
   ].join("\n").replace(/\n{3,}/g,"\n\n");
   return [
-    ...(crit?[`Критерий: ${crit}`]:[]), `Критичность: ${b.sev}`, `Окружение: ${env}`,"",
-    "Шаги:", ...steps.map((s,i)=>`${i+1}. ${s}`),"",
-    "Фактический результат:", fact,"",
-    "Ожидаемый результат:", exp, url?"\nСсылка: "+url:"","",
-    "Вложения: скриншот / видео"
-  ].join("\n").replace(/\n{3,}/g,"\n\n");
+    `Заголовок: ${bugTitle(b)}`,`Критичность: ${p.sev}`,`Приоритет: ${p.prio}`,`Окружение: ${p.env}`,`Предусловия: ${p.pre}`,
+    "Шаги:", ...p.steps.map((s,i)=>`${i+1}. ${s}`),
+    `Фактический результат: ${p.fact}`,`Ожидаемый результат: ${p.exp}`,`Локализация: ${p.loc}`,
+    `Нарушение: ${p.it?p.crit+" — "+p.url:"WCAG —"}`,`Вложения: ${p.att}`
+  ].join("\n");
 }
-function bugText(b,fmt){fmt=fmt||FMT;const t=bugTitle(b);return (fmt==="server"?"h2. "+t:fmt==="cloud"?"## "+t:t)+"\n\n"+bugBody(b,fmt)}
+function bugText(b,fmt){fmt=fmt||FMT;if(fmt==="text")return bugBody(b,fmt);const t=bugTitle(b);return (fmt==="server"?"h2. "+t:"## "+t)+"\n\n"+bugBody(b,fmt)}
 function curBug(){
   const old=bugId?BUGS.find(b=>b.id===bugId):null;
-  return {id:bugId,crit:bugIt?bugIt.id:null,where:$("b-where").value.trim(),fact:$("b-fact").value.trim(),exp:$("b-exp").value.trim(),steps:$("b-steps").value,sev,env:old?old.env:device(),time:old?old.time:Date.now()};
+  const v=id=>$(id).value.trim();
+  return {id:bugId,crit:bugIt?bugIt.id:null,where:v("b-where"),pre:v("b-pre"),fact:v("b-fact"),exp:v("b-exp"),steps:$("b-steps").value,loc:v("b-loc"),env:v("b-env"),att:v("b-att"),sev,prio,time:old?old.time:Date.now()};
+}
+// Проверка перед отправкой
+const VAGUE=/некоррект|не соответству|неправильн|не работает должным|ненадлежащ|криво|как-то/i;
+function lint(b){
+  const nums=b.crit&&["1.4.3","1.4.6","1.4.11","2.5.8","2.5.5","1.4.4","1.4.10"].includes(b.crit);
+  return [
+    [!!(b.where&&b.fact),"Заголовок отвечает «что и где»: заполнены «Где» и «Что не так»"],
+    [!VAGUE.test([b.where,b.fact,b.exp].join(" ")),"Нет размытых слов («некорректно», «не соответствует», «неправильно»): написано, что именно происходит"],
+    [!nums||/\d/.test(b.fact),"Цифры повторены в фактическом результате (коэффициент, размер, процент шрифта)"],
+    [/\d/.test(b.env),"Указаны версии в окружении: телефон, Android/EMUI, версия приложения"],
+    [!/…|\.\.\./.test(b.steps)&&b.steps.split("\n").filter(s=>s.trim()).length>=2,"Шаги дописаны: не меньше двух и без «…»"],
+    [!!b.loc,"Заполнена локализация: где ещё проверял и что получилось"],
+    [!!b.att,"Указаны вложения: скриншот или видео"]
+  ];
 }
 function buildBug(){
   const b=curBug(); $("b-title").textContent=bugTitle(b); $("b-out").textContent=bugBody(b,FMT);
+  const L=lint(b), ok=L.filter(x=>x[0]).length;
+  $("b-lint-h").textContent=`Проверка перед отправкой: ${ok} из ${L.length}`;
+  $("b-lint").innerHTML=L.map(([g,t])=>`<li class="${g?"ok":"no"}"><span aria-hidden="true">${g?"✓":"!"}</span><span class="vh">${g?"Готово: ":"Нужно: "}</span>${esc(t)}</li>`).join("");
   if(bugId)$("b-save").textContent="Сохранить";
 }
 function storeBug(){
@@ -747,13 +845,15 @@ $("b-crit").addEventListener("input",e=>{
   const v=e.target.value.trim(); const it=byId[v]||null;
   const hadHow=bugIt&&$("b-exp").value===bugIt.how;
   if(it!==bugIt){bugIt=it; if(it&&($("b-exp").value===""||hadHow))$("b-exp").value=it.how; if(!it&&hadHow)$("b-exp").value=""; bugHead(); buildBug()}
-  $("b-crit-hint").textContent=v&&!it?"Нет такого критерия — проверь номер":(it?it.ru+" · "+it.l:"Можно оставить пустым");
+  critHint();
 });
-["b-where","b-fact","b-steps","b-exp"].forEach(id=>$(id).addEventListener("input",buildBug));
+["b-where","b-pre","b-fact","b-exp","b-steps","b-loc","b-att"].forEach(id=>$(id).addEventListener("input",buildBug));
+$("b-env").addEventListener("input",e=>{ENVP=e.target.value.trim();try{localStorage.setItem("env",ENVP)}catch(_){}buildBug()});
 $("b-sev").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setSev(b.dataset.v)});
+$("b-prio").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setPrio(b.dataset.v)});
 $("b-fmt").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setFmt(b.dataset.f)});
-$("b-copy-title").onclick=()=>{storeBug();copy($("b-title").textContent,"Заголовок скопирован — вставь в Summary")};
-$("b-copy").onclick=()=>{storeBug();copy($("b-out").textContent,FMT==="text"?"Описание скопировано":"Описание скопировано — вставь в Description")};
+$("b-copy-title").onclick=()=>{storeBug();copy($("b-title").textContent,"Заголовок скопирован")};
+$("b-copy").onclick=()=>{storeBug();copy($("b-out").textContent,FMT==="text"?"Баг скопирован":"Описание скопировано — вставь в поле описания")};
 $("b-share").onclick=()=>{storeBug();share(bugText(curBug()))};
 $("b-save").onclick=()=>{storeBug();toast("Сохранено в «Баги»")};
 $("b-del").onclick=()=>{
@@ -762,13 +862,16 @@ $("b-del").onclick=()=>{
 };
 $("b-close").onclick=closeBug;
 $("bug").addEventListener("click",e=>{if(e.target.id==="bug")closeBug()});
-// пустой шаблон для любого бага
-function blankTemplate(fmt){return bugText({crit:null,where:"<экран, элемент>",fact:"<что происходит>",exp:"<как должно быть>",steps:"1. <шаг>\n2. <шаг>\n3. <шаг>",sev:"<Блокер / Высокая / Средняя / Низкая>",env:device()},fmt)}
+// пустой шаблон — ровно поля из шаблона наставника, заполняешь сам
+function blankTemplate(fmt){
+  if(fmt==="text") return "Заголовок: \nКритичность: \nПриоритет: \nОкружение: \nПредусловия: \nШаги:\n1. \n2. \n3. \nФактический результат: \nОжидаемый результат: \nЛокализация: \nНарушение: WCAG \nВложения: ";
+  return bugText({crit:null,where:"<экран, элемент>",pre:"<предусловия>",fact:"<что происходит>",exp:"<как должно быть>",steps:"1. <шаг>\n2. <шаг>\n3. <шаг>",loc:"<где ещё проверял>",att:"<скриншот, видео>",sev:"<Blocker / Critical / Major / Minor / Trivial>",prio:"<Высокий / Средний / Низкий>",env:"<телефон, EMUI/Android, версия приложения>"},fmt);
+}
 
 /* ---------- контраст ---------- */
 function hex(v){v=v.trim().replace(/^#/,"");if(/^[0-9a-f]{3}$/i.test(v))v=v.split("").map(c=>c+c).join("");return /^[0-9a-f]{6}$/i.test(v)?"#"+v.toLowerCase():null}
 function lum(h){const n=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4));return .2126*n[0]+.7152*n[1]+.0722*n[2]}
-function calc(){
+function calc(){setTimeout(scanVerdict,0);
   const f=hex($("fg").value),b=hex($("bg").value);
   if(!f||!b){$("ratio").textContent="—";$("res").innerHTML='<p class="empty">Введи цвет, например #333 или #1a1a1a</p>';return}
   $("fgc").value=f;$("bgc").value=b;
@@ -793,6 +896,7 @@ const box=s=>`<div class="box">${s}</div>`;
 const check=list=>`<div class="box"><ol class="check">${list.map(x=>`<li>${x}</li>`).join("")}</ol></div>`;
 const plat=()=>`<div class="plat" role="group" aria-label="Платформа">
   <button class="btn" data-plat="android" aria-pressed="${OS==="android"}">Android</button>
+  <button class="btn" data-plat="huawei" aria-pressed="${OS==="huawei"}">Huawei</button>
   <button class="btn" data-plat="ios" aria-pressed="${OS==="ios"}">iOS</button></div>`;
 let OS="android", SHEET="wcag";
 try{OS=localStorage.getItem("os")||"android"}catch(e){}
@@ -848,7 +952,8 @@ wcag:()=>[
   sec("dp → px",`<div class="box"><div class="calc"><input id="dp" type="number" inputmode="decimal" value="48" aria-label="Значение в dp"> dp ×
     <select id="dens" aria-label="Плотность экрана"><option value="1">mdpi ×1</option><option value="1.5">hdpi ×1.5</option><option value="2">xhdpi ×2</option><option value="3" selected>xxhdpi ×3</option><option value="4">xxxhdpi ×4</option></select>
     = <output id="px">144 px</output></div></div>`,"Измеряешь на скриншоте в пикселях — переведи в dp, разделив на плотность."),
-  sec("Как оценить критичность",box(Object.entries(SEV).map(([k,v])=>kv(k,"",v)).join(""))),
+  sec("Критичность",box(Object.entries(SEV).map(([k,v])=>kv(k,"",v)).join("")),"Насколько баг вредит пользователю."),
+  sec("Приоритет",box(Object.entries(PRIO).map(([k,v])=>kv(k,"",v)).join("")),"Как срочно чинить. Обычно решает команда, тестировщик предлагает."),
   sec("Полезные ADB-команды",box(
     cmd("Выключить анимации","adb shell settings put global window_animation_scale 0\nadb shell settings put global transition_animation_scale 0\nadb shell settings put global animator_duration_scale 0")+
     cmd("Вернуть анимации","adb shell settings put global window_animation_scale 1\nadb shell settings put global transition_animation_scale 1\nadb shell settings put global animator_duration_scale 1")+
@@ -857,7 +962,18 @@ wcag:()=>[
 ].join(""),
 
 sr:()=>[plat(),
-  OS==="android"?[
+  OS==="huawei"?[
+    sec("Включить ScreenReader",box(
+      path("Настройки → Специальные возможности → ScreenReader","Путь зависит от версии EMUI. Быстрее всего — поиск по настройкам: «ScreenReader»")+
+      path("Быстро: зажать обе кнопки громкости на 3 сек","Если в «Быстром доступе к спец. возможностям» выбран ScreenReader. Так же выключается — запомни до включения"))),
+    sec("Жесты",box(
+      g("Свайп вправо / влево","Следующий / предыдущий элемент")+
+      g("Двойное касание","Нажать на элемент в фокусе")+
+      g("Провести пальцем по экрану","Озвучить то, что под пальцем")+
+      g("Свайп двумя пальцами","Прокрутка")),"Основные жесты такие же, как в TalkBack. Остальные проверь в обучении ScreenReader на своём телефоне."),
+    sec("Русский голос",`<p class="note">Если ScreenReader читает по-английски или не тем голосом: Настройки → Специальные возможности → Синтез речи (Text-to-speech) → выбери движок Google (Синтез речи Google) и русский язык. Если Google в списке нет, установи «Синтез речи Google» из магазина приложений.</p>`),
+    sec("Пульт",`<p class="note">Пульт ищет на телефоне и TalkBack, и ScreenReader. На Huawei переключатель «Скринридер» сначала выбирает ScreenReader. Проверь, что он включается и выключается: на разных версиях EMUI это может работать по-разному.</p>`)
+  ].join(""):OS==="android"?[
     sec("Включить TalkBack",box(
       path("Настройки → Спец. возможности → TalkBack","На некоторых телефонах — внутри «Установленные приложения» или «Скачанные службы»")+
       path("Быстро: зажать обе кнопки громкости на 3 сек","Работает, если включена быстрая команда TalkBack"))),
@@ -905,7 +1021,16 @@ sr:()=>[plat(),
 ].join(""),
 
 zoom:()=>[plat(),
-  OS==="android"?[
+  OS==="huawei"?[
+    sec("Где включить",box(
+      path("Размер текста","Настройки → Экран и яркость → Размер текста и отображения → ползунок «Размер текста». Для проверки — до самого правого уровня")+
+      path("Размер отображения","Там же: второй ползунок — увеличивает весь интерфейс, не только текст")+
+      path("Увеличение (лупа)","Настройки → Специальные возможности → Увеличение. Названия пунктов зависят от версии EMUI — ищи поиском по настройкам"))),
+    sec("Как проверять",`<p class="note">На Huawei шрифт задаётся уровнями ползунка, а не процентами. В баге пиши название уровня, как на экране (например, «Огромный»), а в окружении — модель и версию EMUI.</p>`),
+    sec("ADB",box(
+      cmd("Шрифт 200%","adb shell settings put system font_scale 2.0")+
+      cmd("Вернуть шрифт","adb shell settings put system font_scale 1.0")),"ADB-команды работают и на Huawei, но уровни ползунка EMUI могут давать другие значения.")
+  ].join(""):OS==="android"?[
     sec("Где включить",box(
       path("Размер шрифта","Настройки → Спец. возможности → Размер и стиль текста. На Samsung: Настройки → Дисплей → Размер и стиль шрифта")+
       path("Масштаб изображения","Там же: «Размер экрана» — увеличивает всё, не только текст")+
@@ -999,11 +1124,47 @@ $("shot").addEventListener("click",e=>{
   if(PICK==="fg"&&$("mk-bg").hidden) setPick("bg"); else if(PICK==="bg"&&$("mk-fg").hidden) setPick("fg");
   toast((PICK==="fg"?"Текст ":"Фон ")+col+" · "+$("ratio").textContent);
 });
+/* ---------- разбор сканера ---------- */
+const KINDS={small:[4.5,"1.4.3","обычного текста"],large:[3,"1.4.3","крупного текста"],icon:[3,"1.4.11","иконки / границы"]};
+let KIND="small";
+function curRatio(){
+  const sv=parseFloat(($("scan-r").value||"").replace(",","."));
+  if(sv>0)return {r:sv,txt:String(sv),src:"по Accessibility Scanner"};
+  const f=hex($("fg").value),b=hex($("bg").value); if(!f||!b)return null;
+  const r=ratioHex(f,b);return {r,txt:(Math.floor(r*100)/100).toFixed(2),src:`цвет ${f} на фоне ${b}`};
+}
+function scanVerdict(){
+  document.querySelectorAll("#kind button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===KIND));
+  const c=curRatio(), [t,crit,what]=KINDS[KIND], v=$("verdict");
+  if(!c){v.className="verdict";v.innerHTML="Введи коэффициент из сканера или цвета ниже.";$("c-bug").hidden=true;return}
+  const bad=c.r<t;
+  v.className="verdict "+(bad?"bad":"good");
+  v.innerHTML=`<span class="big">${bad?"Баг":"Не баг"}</span><span>WCAG ${crit} ${byId[crit].l} · ${esc(byId[crit].ru)}</span><span>Контраст ${what}: ${c.txt}:1, нужно не меньше ${t}:1 (${esc(c.src)})</span>`;
+  $("c-bug").hidden=!bad; $("c-bug").textContent="Завести баг · "+crit;
+}
+$("kind").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){KIND=b.dataset.k;scanVerdict()}});
+$("scan-r").addEventListener("input",scanVerdict);
 $("c-bug").onclick=()=>{
-  const f=hex($("fg").value),b=hex($("bg").value); if(!f||!b){toast("Сначала выбери цвета");return}
-  const r=ratioHex(f,b), big=r>=3&&r<4.5;
-  openBug("1.4.3",{fact:`Текст ${f} на фоне ${b} — контраст ${(Math.floor(r*100)/100).toFixed(2)}:1, нужно ${big?"4.5:1 (или 3:1, если текст крупный)":"не меньше 4.5:1"}`});
+  const c=curRatio(); if(!c)return; const [t,crit,what]=KINDS[KIND];
+  openBug(crit,{fact:`Контраст ${what} ${c.txt}:1 (${c.src}) — ниже нормы ${t}:1`,steps:/Scanner/.test(c.src)?"1. Открыть экран «…»\n2. Запустить Accessibility Scanner и проверить экран\n3. Выбрать выделенный элемент и посмотреть результат":"1. Открыть экран «…»\n2. Сделать скриншот\n3. Измерить цвет текста и фона"});
 };
+function sizeVerdict(){
+  const dp=parseFloat(($("scan-dp").value||"").replace(",","."));
+  if(!(dp>0)){$("size-res").innerHTML="";$("size-bug").hidden=true;return}
+  const rows=[["WCAG 2.5.8 AA — требование",24,"dp"],["Apple HIG — рекомендация",44,"pt"],["Google Material — рекомендация",48,"dp"]];
+  const bad=dp<24;
+  $("size-res").innerHTML=`<div class="verdict ${bad?"bad":dp<48?"":"good"}"><span class="big">${bad?"Баг по 2.5.8":dp<48?"Не баг по WCAG":"Всё хорошо"}</span><span>${bad?"Меньше 24 dp. Проверь, есть ли вокруг пустое место — тогда это не нарушение.":dp<48?"Требование WCAG выполнено, но кнопка меньше рекомендации Google 48 dp. Можно завести как Minor.":"Кнопка не меньше всех трёх норм."}</span></div>
+  <div class="box" style="margin-top:8px">${rows.map(([n,v,u])=>`<div class="row" style="border:0;border-top:1px solid var(--line);border-radius:0"><span>${n}<br><small>нужно ${v} ${u}, сейчас ${dp} dp</small></span><span class="pill ${dp>=v?"pass":"fail"}">${dp>=v?"OK":"Меньше"}</span></div>`).join("")}</div>`;
+  $("size-bug").hidden=dp>=48; $("size-bug").textContent=bad?"Завести баг · 2.5.8":"Завести баг (Minor, без критерия)";
+}
+$("scan-dp").addEventListener("input",sizeVerdict);
+$("size-bug").onclick=()=>{
+  const dp=parseFloat(($("scan-dp").value||"").replace(",","."));
+  const st="1. Открыть экран «…»\n2. Запустить Accessibility Scanner и проверить экран\n3. Выбрать выделенный элемент и посмотреть результат";
+  if(dp<24) openBug("2.5.8",{steps:st,fact:`Размер цели касания ${dp} dp (по Accessibility Scanner) — меньше 24 dp, пустого места вокруг недостаточно`});
+  else openBug(null,{steps:st,fact:`Размер цели касания ${dp} dp (по Accessibility Scanner) — меньше рекомендации Google 48 dp`,exp:"Цель касания не меньше 48×48 dp (Material Design)",sev:"Minor",prio:"Низкий"});
+};
+sizeVerdict();
 
 /* ---------- чек-лист экрана ---------- */
 const CL_BASE=[
@@ -1157,7 +1318,7 @@ function renderPult(){
     <p style="margin:0">После этого вернись сюда. Сетка поверх экрана работает и без этого.</p>
     <div class="actions"><button class="btn primary" id="p-recheck">Проверить снова</button></div></div>`:""}
   <section class="sec"><h2>Переключатели</h2><div class="box">
-    ${sw("talkback","TalkBack",s.tbFound?"Чтобы выключить с TalkBack: найди этот переключатель и коснись дважды":"TalkBack не найден на телефоне",s.talkback,dis||!s.tbFound)}
+    ${sw("talkback","Скринридер"+(s.tbName?" · "+s.tbName:""),s.tbFound?"Чтобы выключить при включённом скринридере: найди этот переключатель и коснись дважды":"Ни TalkBack, ни ScreenReader не найдены",s.talkback,dis||!s.tbFound)}
     ${sw("gray","Оттенки серого","Видно, где информация передана только цветом (1.4.1)",s.gray,dis)}
     ${sw("anim","Анимации выключены","Проверка 2.3.3 и удобная съёмка экрана",s.animOff,dis)}
   </div></section>
@@ -1191,11 +1352,11 @@ window.onNative=function(){ if(TAB==="pult")renderPult(); };
 function bugsAll(){return BUGS.map(b=>bugText(b)).join(FMT==="server"?"\n\n----\n\n":"\n\n────────\n\n")}
 function renderBugs(){
   const top=`<div class="actions"><button class="btn primary" id="bg-new">+ Новый баг</button><button class="btn" id="bg-blank">Пустой шаблон</button></div>
-  <p class="sevhint">Новый баг можно завести и без критерия WCAG — для любой ошибки. Формат (текст или Jira) выбирается внутри.</p>`;
+  <p class="sevhint">Новый баг можно завести и без критерия WCAG — для любой ошибки. «Пустой шаблон» копирует поля без подсказок: заполняешь сам.</p>`;
   if(!BUGS.length){$("bugs").innerHTML=top+`<p class="empty">Здесь появятся баги, которые ты заведёшь.<br>Из карточки критерия — кнопка «Завести баг».</p>`;return}
   $("bugs").innerHTML=top+`<div class="actions"><button class="btn" id="bg-copy">Копировать все (${BUGS.length})</button><button class="btn" id="bg-share">Поделиться</button></div>
   <div class="box">${BUGS.map(b=>{const it=b.crit?byId[b.crit]:null;const d=new Date(b.time);return `<button class="bi" data-openbug="${b.id}">
-    <span class="bh">${it?`<b>${b.crit}</b><span class="lvl ${it.l}">${it.l}</span>`:`<b>Баг</b>`}<span class="sevp">${esc(b.sev)}</span><span>${d.toLocaleDateString("ru-RU")} ${d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}</span></span>
+    <span class="bh">${it?`<b>${b.crit}</b><span class="lvl ${it.l}">${it.l}</span>`:`<b>Баг</b>`}<span class="sevp">${esc(OLD_SEV[b.sev]||b.sev)}</span><span>${d.toLocaleDateString("ru-RU")} ${d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}</span></span>
     <span style="font-weight:700">${esc(b.where||(it?it.ru:"Без названия"))}</span>
     <span class="bf">${esc(b.fact||(it&&it.t?it.t[1]:""))}</span></button>`}).join("")}</div>`;
 }

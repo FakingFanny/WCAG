@@ -6,7 +6,15 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ContentValues;
 import android.content.res.Configuration;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
+import android.util.Base64;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -25,6 +33,7 @@ public class MainActivity extends Activity {
     private static final int PICK = 42;
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
+    private TextToSpeech tts;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -49,8 +58,11 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
-                try { startActivityForResult(Intent.createChooser(i, "Выбери скриншот"), PICK); }
+                boolean img = false;
+                String[] acc = p.getAcceptTypes();
+                if (acc != null) for (String a : acc) if (a != null && a.startsWith("image")) img = true;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType(img ? "image/*" : "*/*").addCategory(Intent.CATEGORY_OPENABLE);
+                try { startActivityForResult(Intent.createChooser(i, img ? "Выбери скриншот" : "Выбери файл"), PICK); }
                 catch (Exception e) { fileCb = null; return false; }
                 return true;
             }
@@ -111,6 +123,30 @@ public class MainActivity extends Activity {
         });
     }
 
+    @Override
+    protected void onDestroy() {
+        if (tts != null) tts.shutdown();
+        super.onDestroy();
+    }
+
+    /** Сохраняет байты в общую папку (Pictures/WCAG или Download/WCAG). Android 10+. */
+    private Uri saveBytes(boolean image, String name, String mime, byte[] data) throws Exception {
+        if (Build.VERSION.SDK_INT < 29) return null;
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, (image ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS) + "/WCAG");
+        Uri coll = image ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI : MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+        Uri u = getContentResolver().insert(coll, v);
+        if (u == null) return null;
+        try (OutputStream os = getContentResolver().openOutputStream(u)) { os.write(data); }
+        return u;
+    }
+
+    private static byte[] fromDataUrl(String dataUrl) {
+        return Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);
+    }
+
     private void refreshTiles() {
         BaseTile.request(this, TalkbackTile.class);
         BaseTile.request(this, FontTile.class);
@@ -142,6 +178,52 @@ public class MainActivity extends Activity {
             if (am != null && am.isTouchExplorationEnabled()) sb.append(" · TalkBack вкл");
             sb.append(" · шрифт ").append(Math.round(getResources().getConfiguration().fontScale * 100)).append("%");
             return sb.toString();
+        }
+
+        // ---------- озвучка ----------
+        @JavascriptInterface
+        public void speak(String text) {
+            runOnUiThread(() -> {
+                if (tts == null) {
+                    tts = new TextToSpeech(MainActivity.this, st -> {
+                        if (st == TextToSpeech.SUCCESS) {
+                            tts.setLanguage(new Locale("ru"));
+                            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "bug");
+                        }
+                    });
+                } else {
+                    tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "bug");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopSpeak() { runOnUiThread(() -> { if (tts != null) tts.stop(); }); }
+
+        // ---------- файлы ----------
+        /** Возвращает "ok", "old" (Android 9 и ниже) или текст ошибки. */
+        @JavascriptInterface
+        public String saveImage(String dataUrl, String name) {
+            try { return saveBytes(true, name, "image/jpeg", fromDataUrl(dataUrl)) == null ? "old" : "ok"; }
+            catch (Exception e) { return String.valueOf(e.getMessage()); }
+        }
+
+        @JavascriptInterface
+        public String shareImage(String dataUrl, String name) {
+            try {
+                Uri u = saveBytes(true, name, "image/jpeg", fromDataUrl(dataUrl));
+                if (u == null) return "old";
+                Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(i, "Отправить скриншот"));
+                return "ok";
+            } catch (Exception e) { return String.valueOf(e.getMessage()); }
+        }
+
+        @JavascriptInterface
+        public String saveText(String name, String text, String mime) {
+            try { return saveBytes(false, name, mime, text.getBytes(StandardCharsets.UTF_8)) == null ? "old" : "ok"; }
+            catch (Exception e) { return String.valueOf(e.getMessage()); }
         }
 
         // ---------- пульт ----------
